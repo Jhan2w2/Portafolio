@@ -539,7 +539,7 @@ if (document.querySelector('.menu-icon')) document.querySelector('.menu-icon').a
 if (document.querySelector('.close-icon')) document.querySelector('.close-icon').addEventListener("click", () => { sideBar.classList.remove("open-sidebar"); sideBar.classList.add("close-sidebar"); });
 
 // ============================================================
-//  6. CHATBOT IA — BOTCITO PRO (CONOCIMIENTO TOTAL BD2)
+//  6. CHATBOT IA — BOTCITO PRO (CONOCIMIENTO TOTAL TALLER)
 // ============================================================
 
 (function () {
@@ -650,7 +650,7 @@ if (document.querySelector('.close-icon')) document.querySelector('.close-icon')
     // ─── 3. BASE DE CONOCIMIENTOS MASIVA (LAS 16 SEMANAS COMPLETAS) ───────────
     const DB_CONOCIMIENTO = {
         "conceptual": { 
-            basico: `<b>El Modelo Conceptual</b> es la primera fase vital del diseño de bases de datos. Sirve para entender el negocio antes de tocar código usando Entidades, Atributos y Relaciones.`, 
+            basico: `<b>El Modelo Conceptual</b> es la primera fase vital del diseño del sistema. Sirve para entender el negocio antes de tocar código usando Entidades, Atributos y Relaciones.`, 
             avanzado: `Se apoya en el Diagrama Entidad-Relación (E-R). Define la multiplicidad (1:N, N:M) y es el plano base que luego se transforma en el modelo relacional físico en SQL Server.` 
         },
         "arquitectura": { 
@@ -666,7 +666,7 @@ if (document.querySelector('.close-icon')) document.querySelector('.close-icon')
             avanzado: `Las Foreign Keys impiden que existan "registros huérfanos", prohibiendo eliminar un dato primario si aún está enlazado a tablas secundarias.`
         },
         "integridad": { 
-            basico: `<b>La Integridad de Datos</b> asegura la exactitud y consistencia de la base de datos en el tiempo.`, 
+            basico: `<b>La Integridad de Datos</b> asegura la exactitud y consistencia de la información en el tiempo.`, 
             avanzado: `Se divide en integridad de Dominio (Data types, Check Constraints), integridad de Entidad (PK) y Referencial (FK).` 
         },
         "join": { 
@@ -706,7 +706,7 @@ if (document.querySelector('.close-icon')) document.querySelector('.close-icon')
             avanzado: `Los leemos para detectar cuellos de botella como "Table Scans" y reemplazarlos por eficientes "Index Seeks".` 
         },
         "proyecto": { 
-            basico: `<b>El Proyecto Final</b> consolida de forma práctica todo el conocimiento del semestre en una base de datos real.`, 
+            basico: `<b>El Proyecto Final</b> consolida de forma práctica todo el conocimiento del semestre en un proyecto real.`, 
             avanzado: `Involucra diseñar la arquitectura E-R, normalizar, escribir los DDL/DML, y programar seguridad backend usando vistas, procedimientos almacenados y triggers de auditoría.` 
         },
         "examen": { 
@@ -903,7 +903,7 @@ if (document.querySelector('.close-icon')) document.querySelector('.close-icon')
             else if (Estado.modoEntrevista && Estado.preguntaExamen) {
                 let correct = Estado.preguntaExamen.keys.some(k => text.includes(k));
                 if (correct) { addXP(60); outHtml = `💼 <b>Reclutador:</b> ¡Excelente! Tienes muy claros los conceptos técnicos. Demuestras un nivel sólido (+60 XP).<br><i>Entrevista finalizada.</i>`; } 
-                else { outHtml = `💼 <b>Reclutador:</b> No es la justificación técnica que esperábamos. Te sugiero repasar la teoría de Bases de Datos Relacionales.<br><i>Entrevista finalizada.</i>`; }
+                else { outHtml = `💼 <b>Reclutador:</b> No es la justificación técnica que esperábamos. Te sugiero repasar la teoría del Taller.<br><i>Entrevista finalizada.</i>`; }
                 outData = { interview_passed: correct }; Estado.modoEntrevista = false; Estado.preguntaExamen = null;
             }
             else if (text.includes("entrevistame") || text.includes("entrevista")) {
@@ -1072,7 +1072,7 @@ async function ejecutarEnvio() {
                 body: JSON.stringify({
                     model: "llama-3.1-8b-instant", // <--- ¡MODELO ACTUALIZADO A LA VERSIÓN VIGENTE!
                     messages: [
-                        { role: "system", content: "Eres Botcito, un asistente experto en Base de Datos 2 de la Universidad Peruana Los Andes (UPLA). Responde de forma técnica, concisa y amigable. Usa etiquetas HTML como <b> o <i> para resaltar." },
+                        { role: "system", content: "Eres Botcito, un asistente experto en Taller de la Universidad Peruana Los Andes (UPLA). Responde de forma técnica, concisa y amigable. Usa etiquetas HTML como <b> o <i> para resaltar." },
                         { role: "user", content: text }
                     ]
                 })
@@ -1110,13 +1110,13 @@ async function ejecutarEnvio() {
 
     // MENSAJE DE ARRANQUE Y PRESENTACIÓN ÉPICA
     setTimeout(() => {
-        const introMsg = "Sistemas en línea... ⚙️<br><br><b>Saludos.</b> Soy <b>Botcito Pro</b>, la Inteligencia Artificial Integrada desarrollada por <b>Jhan Marco</b> para este portafolio de <b>Base de Datos 2</b> (UPLA - 5to Ciclo).<br><br><b><u>RESUMEN DE CAPACIDADES:</u></b><br>📌 <b>Navegador Automatizado:</b> Dime qué semana buscar (ej. 'Semana 10') y te llevaré directo a ella analizando su contenido T-SQL.<br>🧠 <b>Tutor T-SQL Avanzado:</b> Cuento con una base de datos interna con todo el sílabo de BD2. Puedo explicar desde Normalización hasta Triggers y Vistas.<br>🛠️ <b>Herramientas de Desarrollador:</b> Simulo cifrados SHA-256, genero tableros Kanban Ágiles y puedo evaluar tus conocimientos técnicos.<br>🌐 <b>Modo Consumo API:</b> Activa el ícono de red en mi cabecera para ver mis respuestas estructuradas en puro formato JSON.<br><br>¿A qué semana viajamos hoy, Ingeniero?";
+        const introMsg = "Sistemas en línea... ⚙️<br><br><b>Saludos.</b> Soy <b>Botcito Pro</b>, la Inteligencia Artificial Integrada desarrollada por <b>Jhan Marco</b> para este portafolio de <b>Taller</b> (UPLA - 5to Ciclo).<br><br><b><u>RESUMEN DE CAPACIDADES:</u></b><br>📌 <b>Navegador Automatizado:</b> Dime qué semana buscar (ej. 'Semana 10') y te llevaré directo a ella analizando su contenido T-SQL.<br>🧠 <b>Tutor T-SQL Avanzado:</b> Cuento con una base de conocimiento interna con todo el sílabo del Taller. Puedo explicar desde Normalización hasta Triggers y Vistas.<br>🛠️ <b>Herramientas de Desarrollador:</b> Simulo cifrados SHA-256, genero tableros Kanban Ágiles y puedo evaluar tus conocimientos técnicos.<br>🌐 <b>Modo Consumo API:</b> Activa el ícono de red en mi cabecera para ver mis respuestas estructuradas en puro formato JSON.<br><br>¿A qué semana viajamos hoy, Ingeniero?";
         renderMensaje(introMsg, "bot", false);
     }, 600);
 
 })();
 /* ==========================================
-   SONIDO DE CLIC HUD - PORTAFOLIO BD2
+   SONIDO DE CLIC HUD - PORTAFOLIO TALLER
    Pegar AL FINAL de script.js (no borra nada)
 ========================================== */
 (function () {
