@@ -417,6 +417,21 @@ async function procesarAuth() {
     }
     
     btnText.innerText = textoOriginal;
+    <div class="credenciales-recordatorio">
+    <div class="credencial">
+        <span>ADMIN</span>
+        <strong>admin / 123456</strong>
+    </div>
+
+    <div class="credencial">
+        <span>RECORDATORIO</span>
+        <strong>Usuario administrador</strong>
+    </div>
+</div>
+
+<a href="#" id="recuperarPassword">
+    ¿Olvidaste tu contraseña?
+</a>
 }
 
 function actualizarInterfazPorRol() {
