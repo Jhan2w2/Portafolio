@@ -1,3 +1,301 @@
+function renderArchivosUI(card, archivos) {
+    const container = card.querySelector('.files-container');
+    container.innerHTML = ''; 
+
+    if (archivos.length === 0) {
+        container.innerHTML = '<p style="font-size: 13px; color: gray; margin: 0;">Sin archivos subidos</p>';
+        return;
+    }
+
+    archivos.forEach((file, index) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'file-wrapper';
+
+        // 1. Lado Izquierdo (Clickeable para visualizar al instante)
+        const leftDiv = document.createElement('div');
+        leftDiv.className = 'file-left';
+        leftDiv.title = "Visualizar Proyecto";
+        leftDiv.onclick = () => abrirPreviewModal(file.type, file.url, file.name);
+        
+        // ★ CAMBIO: antes solo distinguía pdf e imagen. Ahora usa el icono según el tipo
+        const fileIcon = iconoArchivo(file.type);
+        leftDiv.innerHTML = `${fileIcon} <span>${file.name}</span>`;
+        wrapper.appendChild(leftDiv);
+
+        // 2. Lado Derecho (Botones de Acción Cuadrados)
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'file-actions';
+
+        // Botón Cuadrado: Visualizar / Expandir
+        const btnView = document.createElement('button');
+        btnView.className = 'btn-square';
+        btnView.title = "Visualizar Proyecto";
+        btnView.innerHTML = `<i class="bx bx-expand"></i>`;
+        btnView.onclick = (e) => { e.stopPropagation(); abrirPreviewModal(file.type, file.url, file.name); };
+        actionsDiv.appendChild(btnView);
+
+        // Botón Cuadrado: Descargar Automáticamente (FORZANDO EL BLOB ORIGINAL)
+        const btnDownload = document.createElement('button');
+        btnDownload.className = 'btn-square';
+        btnDownload.title = "Descargar Archivo";
+        btnDownload.innerHTML = `<i class="bx bx-download"></i>`;
+        
+        if(card.getAttribute('data-semana') === "16") {
+            btnDownload.style.borderColor = "#22c55e"; btnDownload.style.color = "#22c55e";
+        }
+        
+        btnDownload.onclick = async (e) => {
+            e.stopPropagation(); // Evita que se abra la vista previa
+            try {
+                // Animación de carga en el botón
+                const originalIcon = btnDownload.innerHTML;
+                btnDownload.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i>'; 
+                btnDownload.disabled = true;
+
+                // 1. Extraemos la ruta exacta del archivo guardado en el bucket de Supabase
+                const urlParts = file.url.split('/public/portafolio/');
+                let blobData;
+
+                if (urlParts.length > 1) {
+                    const filePath = decodeURIComponent(urlParts[1].split('?')[0]);
+                    // Descarga pura usando la herramienta oficial de Supabase
+                    const { data, error } = await clienteSupabase.storage.from('portafolio').download(filePath);
+                    if (error) throw error;
+                    blobData = data;
+                } else {
+                    // Método alternativo de emergencia
+                    const response = await fetch(file.url);
+                    blobData = await response.blob();
+                }
+
+                // 2. Convertimos la información cruda y forzamos la descarga segura en el navegador
+                const blobUrl = window.URL.createObjectURL(blobData);
+                const tempLink = document.createElement('a');
+                tempLink.href = blobUrl;
+                tempLink.download = file.name;
+                document.body.appendChild(tempLink);
+                tempLink.click(); // Dispara la ventana de descarga
+                
+                // 3. Limpiamos
+                document.body.removeChild(tempLink);
+                window.URL.revokeObjectURL(blobUrl);
+
+                // Restauramos el botón
+                btnDownload.innerHTML = originalIcon;
+                btnDownload.disabled = false;
+            } catch (error) {
+                console.error("Error al descargar:", error);
+                showToast("Error al descargar el archivo", "error");
+                btnDownload.innerHTML = `<i class="bx bx-download"></i>`;
+                btnDownload.disabled = false;
+            }
+        };
+        actionsDiv.appendChild(btnDownload);
+
+        // Botón Cuadrado: Eliminar individual (Solo Admin)
+        if (usuarioActual === 'admin') {
+            const btnDelete = document.createElement('button');
+            btnDelete.className = 'btn-square';
+            btnDelete.style.borderColor = "rgba(239, 68, 68, 0.4)";
+            btnDelete.style.color = "#ef4444";
+            btnDelete.title = "Eliminar archivo";
+            btnDelete.innerHTML = '<i class="fa-solid fa-trash"></i>';
+            btnDelete.onclick = (e) => { e.stopPropagation(); eliminarArchivoEspecifico(card, index); };
+            
+            // Efecto hover rojo
+            btnDelete.onmouseover = () => { btnDelete.style.background = "rgba(239, 68, 68, 0.1)"; btnDelete.style.borderColor = "#ef4444"; };
+            btnDelete.onmouseout = () => { btnDelete.style.background = "transparent"; btnDelete.style.borderColor = "rgba(239, 68, 68, 0.4)"; };
+            
+            actionsDiv.appendChild(btnDelete);
+        }
+
+        wrapper.appendChild(actionsDiv);
+
+        // ★ NUEVO: título arriba de cada archivo + miniatura
+        const item = document.createElement('div');
+        item.className = 'file-item';
+
+        const tituloEl = document.createElement('div');
+        tituloEl.className = 'file-title';
+        tituloEl.textContent = file.title || (file.name || 'Archivo').replace(/\.[^.]+$/, '');
+
+        const thumb = document.createElement('div');
+        thumb.className = 'file-thumb';
+        thumb.onclick = () => abrirPreviewModal(file.type, file.url, file.title || file.name);
+        if (file.type === 'image') {
+            const img = document.createElement('img');
+            img.src = file.url; img.alt = tituloEl.textContent; img.loading = 'lazy';
+            thumb.appendChild(img);
+        } else {
+            thumb.innerHTML = `<div class="thumb-icon">${iconoArchivo(file.type)}<span></span></div>`;
+            thumb.querySelector('span').textContent = ((file.name || '').split('.').pop() || '').toUpperCase();
+        }
+
+        item.append(tituloEl, thumb, wrapper);
+        container.appendChild(item);   // ★ CAMBIO: antes era container.appendChild(wrapper);
+    });
+}
+
+async function guardarRegistroEnSQL(semana, descripcion, url = null, tipo = null, nombreArchivo = null) {
+    const { error } = await clienteSupabase.from('proyectos').upsert({ 
+        id: semana, descripcion: descripcion, file_url: url, file_type: tipo, file_name: nombreArchivo 
+    });
+    // ★ CAMBIO: ahora también muestra el error en pantalla
+    if (error) { console.error("Error SQL:", error.message); showToast("No se pudo guardar: " + error.message, "error"); }
+}
+2) ★ NUEVO: pega esto justo antes de la línea // 3. CONTROLES DE ADMINISTRADOR
+js
+// =======================================================
+// ★ NUEVO: SUBIDA SIN RESTRICCIONES + TÍTULO
+// =======================================================
+function tipoDeArchivo(file) {
+    const mime = file.type || '';
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (mime.startsWith('image/') || ['jpg','jpeg','png','gif','webp','bmp','svg','avif','heic','heif','tif','tiff','jfif','ico'].includes(ext)) return 'image';
+    if (mime === 'application/pdf' || ext === 'pdf') return 'pdf';
+    if (mime.startsWith('video/')) return 'video';
+    if (mime.startsWith('audio/')) return 'audio';
+    return 'file';
+}
+
+function iconoArchivo(tipo) {
+    const m = {
+        image: "<i class='fa-regular fa-image' style='color:#a855f7;'></i>",
+        pdf:   "<i class='fa-solid fa-file-pdf' style='color:#ef4444;'></i>",
+        video: "<i class='fa-solid fa-film' style='color:#f59e0b;'></i>",
+        audio: "<i class='fa-solid fa-music' style='color:#10b981;'></i>",
+        file:  "<i class='fa-solid fa-file' style='color:#38bdf8;'></i>"
+    };
+    return m[tipo] || m.file;
+}
+
+function pedirTitulo(nombreArchivo, sugerido) {
+    return new Promise(resolve => {
+        const m = document.createElement('div');
+        m.id = 'titulo-modal';
+        m.innerHTML = `<div class="titulo-card">
+            <h3><i class="fa-solid fa-heading"></i> Título del trabajo</h3>
+            <p class="titulo-archivo"></p>
+            <input type="text" maxlength="80" placeholder="Escribe el título...">
+            <div class="titulo-btns">
+                <button class="tb-cancel">Cancelar</button>
+                <button class="tb-ok"><i class="fa-solid fa-upload"></i> Subir</button>
+            </div></div>`;
+        document.body.appendChild(m);
+        const input = m.querySelector('input');
+        m.querySelector('.titulo-archivo').textContent = nombreArchivo;
+        input.value = sugerido;
+        requestAnimationFrame(() => { m.classList.add('show'); input.focus(); input.select(); });
+        const cerrar = v => { m.classList.remove('show'); setTimeout(() => m.remove(), 250); resolve(v); };
+        m.querySelector('.tb-ok').onclick = () => cerrar(input.value.trim() || sugerido);
+        m.querySelector('.tb-cancel').onclick = () => cerrar(null);
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') cerrar(input.value.trim() || sugerido);
+            if (e.key === 'Escape') cerrar(null);
+        });
+    });
+}
+
+async function subirArchivos(btn) {
+    const card = btn.closest('.week-card');
+    const semana = parseInt(card.getAttribute('data-semana'));
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true; // sin "accept": cualquier archivo
+
+    input.onchange = async () => {
+        const files = Array.from(input.files);
+        if (!files.length) return;
+        const original = btn.innerHTML;
+        btn.disabled = true;
+        let archivos = JSON.parse(card.dataset.archivos || '[]');
+        let subidos = 0;
+
+        for (const file of files) {
+            const sugerido = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+            const titulo = await pedirTitulo(file.name, sugerido);
+            if (titulo === null) continue;
+
+            btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Subiendo...";
+            const limpio = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9.]/g, '_');
+            const filePath = `semana_${semana}/${Date.now()}_${limpio}`;
+            const { error } = await clienteSupabase.storage.from('portafolio')
+                .upload(filePath, file, { contentType: file.type || 'application/octet-stream' });
+
+            if (error) {
+                console.error('Error subiendo:', error);
+                showToast('Error al subir: ' + error.message, 'error');
+                continue;
+            }
+            const { data } = clienteSupabase.storage.from('portafolio').getPublicUrl(filePath);
+            archivos.push({ url: data.publicUrl, type: tipoDeArchivo(file), name: file.name, title: titulo });
+            subidos++;
+        }
+
+        if (subidos) {
+            card.dataset.archivos = JSON.stringify(archivos);
+            await guardarRegistroEnSQL(semana, card.querySelector('.desc-text').innerText, JSON.stringify(archivos), 'multiple', 'Varios');
+            renderArchivosUI(card, archivos);
+            showToast(`${subidos} archivo(s) subido(s) a la Semana ${semana}`, 'success');
+        }
+        btn.innerHTML = original;
+        btn.disabled = false;
+    };
+    input.click();
+}
+3) Sección 3: en configurarControlesAdmin, reemplaza el bloque // 1. BOTÓN SUBIR
+
+Borra desde // 1. BOTÓN SUBIR hasta justo antes de // 2. BOTÓN MODIFICAR. Es el bloque que tenía fileInput.accept = 'image/*,application/pdf';. Queda así:
+
+js
+function configurarControlesAdmin() {
+    const uploadBtns = document.querySelectorAll(".btn-upload");
+    const saveBtns = document.querySelectorAll(".btn-save");
+    const editBtns = document.querySelectorAll(".btn-edit");
+    const deleteBtns = document.querySelectorAll(".btn-delete");
+
+    // ★ CAMBIO: 1. BOTÓN SUBIR (ya no tiene accept, acepta cualquier archivo)
+    uploadBtns.forEach(btn => {
+        btn.addEventListener("click", () => subirArchivos(btn));
+    });
+
+    // 2. BOTÓN MODIFICAR   ← de aquí en adelante todo sigue igual que el tuyo
+4) Sección 5: reemplaza la función abrirPreviewModal completa
+js
+// ★ CAMBIO: antes solo abría imagen y pdf. Ahora abre cualquier tipo
+function abrirPreviewModal(tipo, url, titulo) {
+    const modal = document.getElementById("preview-modal");
+    const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase();
+    const t = document.getElementById("preview-title");
+    t.innerHTML = "<i class='fa-solid fa-file-lines'></i> ";
+    t.appendChild(document.createTextNode(titulo || ''));
+
+    let html;
+    if (tipo === "image") html = `<img src="${url}" style="max-width:100%; height:100%; object-fit:contain; border-radius:8px;">`;
+    else if (tipo === "pdf") html = `<iframe src="${url}#toolbar=0&navpanes=0&scrollbar=0" width="100%" height="100%" style="border-radius:8px;"></iframe>`;
+    else if (tipo === "video") html = `<video src="${url}" controls autoplay style="max-width:100%; max-height:100%;"></video>`;
+    else if (tipo === "audio") html = `<audio src="${url}" controls autoplay></audio>`;
+    else if (['doc','docx','xls','xlsx','ppt','pptx'].includes(ext)) html = `<iframe src="https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}" width="100%" height="100%" style="border-radius:8px;"></iframe>`;
+    else html = `<div class="sin-vista"><i class="fa-solid fa-file-circle-question"></i><p>Este tipo de archivo no tiene vista previa.</p><a href="${url}" target="_blank" rel="noopener">Abrir archivo</a></div>`;
+
+    document.getElementById("preview-container").innerHTML = html;
+    modal.style.display = "flex";
+    requestAnimationFrame(() => { modal.style.opacity = "1"; });
+}
+
+Lo que sigue después, function cerrarPreviewModal(), queda igual que el tuyo.
+
+Resumen de dónde se hizo cada cosa:
+
+Sin restricciones: en el bloque del botón Subir y en la función nueva subirArchivos.
+Título arriba de cada archivo: en renderArchivosUI, en la parte marcada ★ NUEVO.
+Abrir cualquier archivo: en abrirPreviewModal.
+
+pero porque me das separado ya te dije agregalo nomas en el codigo original sin cambiar nd orque me voy hacer royos
+
+Tienes razón. Aquí va tu script.js completo en un solo bloque, igual que el original, con lo nuevo ya metido en su sitio. Borra todo lo que tienes en script.js, pega esto y guarda. Lo nuevo está marcado con // ★, solo para que lo ubiques.
+
+js
 // =======================================================
 // 1. CONFIGURACIÓN E INICIALIZACIÓN (SCRIPT.JS ORIGINAL)
 // =======================================================
@@ -152,7 +450,7 @@ function renderArchivosUI(card, archivos) {
         leftDiv.title = "Visualizar Proyecto";
         leftDiv.onclick = () => abrirPreviewModal(file.type, file.url, file.name);
         
-        const fileIcon = file.type === 'pdf' ? `<i class='fa-solid fa-file-pdf' style='color:#ef4444;'></i>` : `<i class='fa-regular fa-image' style='color:#a855f7;'></i>`;
+        const fileIcon = iconoArchivo(file.type); // ★ CAMBIO: icono según el tipo de archivo
         leftDiv.innerHTML = `${fileIcon} <span>${file.name}</span>`;
         wrapper.appendChild(leftDiv);
 
@@ -244,7 +542,29 @@ function renderArchivosUI(card, archivos) {
         }
 
         wrapper.appendChild(actionsDiv);
-        container.appendChild(wrapper);
+
+        // ★ NUEVO: título arriba de cada archivo + miniatura
+        const item = document.createElement('div');
+        item.className = 'file-item';
+
+        const tituloEl = document.createElement('div');
+        tituloEl.className = 'file-title';
+        tituloEl.textContent = file.title || (file.name || 'Archivo').replace(/\.[^.]+$/, '');
+
+        const thumb = document.createElement('div');
+        thumb.className = 'file-thumb';
+        thumb.onclick = () => abrirPreviewModal(file.type, file.url, file.title || file.name);
+        if (file.type === 'image') {
+            const img = document.createElement('img');
+            img.src = file.url; img.alt = tituloEl.textContent; img.loading = 'lazy';
+            thumb.appendChild(img);
+        } else {
+            thumb.innerHTML = `<div class="thumb-icon">${iconoArchivo(file.type)}<span></span></div>`;
+            thumb.querySelector('span').textContent = ((file.name || '').split('.').pop() || '').toUpperCase();
+        }
+
+        item.append(tituloEl, thumb, wrapper);
+        container.appendChild(item); // ★ CAMBIO: antes era container.appendChild(wrapper);
     });
 }
 
@@ -252,7 +572,7 @@ async function guardarRegistroEnSQL(semana, descripcion, url = null, tipo = null
     const { error } = await clienteSupabase.from('proyectos').upsert({ 
         id: semana, descripcion: descripcion, file_url: url, file_type: tipo, file_name: nombreArchivo 
     });
-    if (error) console.error("Error SQL:", error.message);
+    if (error) { console.error("Error SQL:", error.message); showToast("No se pudo guardar: " + error.message, "error"); } // ★ CAMBIO: muestra el error
 }
 
 async function eliminarArchivoEspecifico(card, index) {
@@ -275,6 +595,105 @@ async function eliminarArchivoEspecifico(card, index) {
 }
 
 // =======================================================
+// ★ NUEVO: SUBIDA SIN RESTRICCIONES + TÍTULO
+// =======================================================
+function tipoDeArchivo(file) {
+    const mime = file.type || '';
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (mime.startsWith('image/') || ['jpg','jpeg','png','gif','webp','bmp','svg','avif','heic','heif','tif','tiff','jfif','ico'].includes(ext)) return 'image';
+    if (mime === 'application/pdf' || ext === 'pdf') return 'pdf';
+    if (mime.startsWith('video/')) return 'video';
+    if (mime.startsWith('audio/')) return 'audio';
+    return 'file';
+}
+
+function iconoArchivo(tipo) {
+    const m = {
+        image: "<i class='fa-regular fa-image' style='color:#a855f7;'></i>",
+        pdf:   "<i class='fa-solid fa-file-pdf' style='color:#ef4444;'></i>",
+        video: "<i class='fa-solid fa-film' style='color:#f59e0b;'></i>",
+        audio: "<i class='fa-solid fa-music' style='color:#10b981;'></i>",
+        file:  "<i class='fa-solid fa-file' style='color:#38bdf8;'></i>"
+    };
+    return m[tipo] || m.file;
+}
+
+function pedirTitulo(nombreArchivo, sugerido) {
+    return new Promise(resolve => {
+        const m = document.createElement('div');
+        m.id = 'titulo-modal';
+        m.innerHTML = `<div class="titulo-card">
+            <h3><i class="fa-solid fa-heading"></i> Título del trabajo</h3>
+            <p class="titulo-archivo"></p>
+            <input type="text" maxlength="80" placeholder="Escribe el título...">
+            <div class="titulo-btns">
+                <button class="tb-cancel">Cancelar</button>
+                <button class="tb-ok"><i class="fa-solid fa-upload"></i> Subir</button>
+            </div></div>`;
+        document.body.appendChild(m);
+        const input = m.querySelector('input');
+        m.querySelector('.titulo-archivo').textContent = nombreArchivo;
+        input.value = sugerido;
+        requestAnimationFrame(() => { m.classList.add('show'); input.focus(); input.select(); });
+        const cerrar = v => { m.classList.remove('show'); setTimeout(() => m.remove(), 250); resolve(v); };
+        m.querySelector('.tb-ok').onclick = () => cerrar(input.value.trim() || sugerido);
+        m.querySelector('.tb-cancel').onclick = () => cerrar(null);
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') cerrar(input.value.trim() || sugerido);
+            if (e.key === 'Escape') cerrar(null);
+        });
+    });
+}
+
+async function subirArchivos(btn) {
+    const card = btn.closest('.week-card');
+    const semana = parseInt(card.getAttribute('data-semana'));
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true; // sin "accept": cualquier archivo
+
+    input.onchange = async () => {
+        const files = Array.from(input.files);
+        if (!files.length) return;
+        const original = btn.innerHTML;
+        btn.disabled = true;
+        let archivos = JSON.parse(card.dataset.archivos || '[]');
+        let subidos = 0;
+
+        for (const file of files) {
+            const sugerido = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+            const titulo = await pedirTitulo(file.name, sugerido);
+            if (titulo === null) continue;
+
+            btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Subiendo...";
+            const limpio = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9.]/g, '_');
+            const filePath = `semana_${semana}/${Date.now()}_${limpio}`;
+            const { error } = await clienteSupabase.storage.from('portafolio')
+                .upload(filePath, file, { contentType: file.type || 'application/octet-stream' });
+
+            if (error) {
+                console.error('Error subiendo:', error);
+                showToast('Error al subir: ' + error.message, 'error');
+                continue;
+            }
+            const { data } = clienteSupabase.storage.from('portafolio').getPublicUrl(filePath);
+            archivos.push({ url: data.publicUrl, type: tipoDeArchivo(file), name: file.name, title: titulo });
+            subidos++;
+        }
+
+        if (subidos) {
+            card.dataset.archivos = JSON.stringify(archivos);
+            await guardarRegistroEnSQL(semana, card.querySelector('.desc-text').innerText, JSON.stringify(archivos), 'multiple', 'Varios');
+            renderArchivosUI(card, archivos);
+            showToast(`${subidos} archivo(s) subido(s) a la Semana ${semana}`, 'success');
+        }
+        btn.innerHTML = original;
+        btn.disabled = false;
+    };
+    input.click();
+}
+
+// =======================================================
 // 3. CONTROLES DE ADMINISTRADOR (LOS 4 BOTONES FUNCIONALES)
 // =======================================================
 function configurarControlesAdmin() {
@@ -283,52 +702,9 @@ function configurarControlesAdmin() {
     const editBtns = document.querySelectorAll(".btn-edit");
     const deleteBtns = document.querySelectorAll(".btn-delete");
 
-    // 1. BOTÓN SUBIR
+    // 1. BOTÓN SUBIR  ★ CAMBIO: ya no tiene "accept", acepta cualquier archivo
     uploadBtns.forEach(btn => {
-        btn.addEventListener("click", () => {
-            const card = btn.closest('.week-card');
-            const semana = parseInt(card.getAttribute('data-semana'));
-
-            const fileInput = document.createElement('input');
-            fileInput.type = 'file';
-            fileInput.accept = 'image/*,application/pdf';
-
-            fileInput.onchange = async e => {
-                const file = e.target.files[0];
-                if (!file) return;
-
-                const originalBtnText = btn.innerHTML;
-                btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Subiendo...";
-                btn.disabled = true;
-
-                const nombreLimpio = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
-                const filePath = `semana_${semana}/${Date.now()}_${nombreLimpio}`;
-                const { error: uploadError } = await clienteSupabase.storage.from('portafolio').upload(filePath, file);
-
-                if (uploadError) {
-                    showToast("Error al subir el archivo", "error");
-                    btn.innerHTML = originalBtnText; btn.disabled = false; return;
-                }
-
-                const { data: urlData } = clienteSupabase.storage.from('portafolio').getPublicUrl(filePath);
-                const publicUrl = urlData.publicUrl;
-                const fileType = file.type === 'application/pdf' ? 'pdf' : 'image';
-                
-                let archivos = JSON.parse(card.dataset.archivos || '[]');
-                archivos.push({ url: publicUrl, type: fileType, name: file.name });
-                card.dataset.archivos = JSON.stringify(archivos);
-
-                const parrafo = card.querySelector('.desc-text');
-                await guardarRegistroEnSQL(semana, parrafo.innerText, JSON.stringify(archivos), 'multiple', 'Varios');
-
-                renderArchivosUI(card, archivos);
-
-                btn.innerHTML = originalBtnText;
-                btn.disabled = false;
-                showToast(`Archivo subido a la Semana ${semana}`, "success");
-            };
-            fileInput.click();
-        });
+        btn.addEventListener("click", () => subirArchivos(btn));
     });
 
     // 2. BOTÓN MODIFICAR
@@ -489,27 +865,25 @@ function mostrarMensajeUI(elemento, texto, tipo) {
     elemento.innerHTML = texto;
 }
 
+// ★ CAMBIO: antes solo abría imagen y pdf. Ahora abre cualquier tipo de archivo
 function abrirPreviewModal(tipo, url, titulo) {
     const modal = document.getElementById("preview-modal");
-    document.getElementById("preview-title").innerHTML = `<i class='fa-solid fa-file-lines'></i> ${titulo}`;
-    
-    let finalUrl = url;
-    if (tipo === "pdf") {
-        // Parámetros mágicos que ocultan las barras negras estorbosas de Chrome/Edge
-        finalUrl = url + "#toolbar=0&navpanes=0&scrollbar=0";
-    }
-    
-    // Renderizamos instantáneo
-    document.getElementById("preview-container").innerHTML = tipo === "image" 
-        ? `<img src="${url}" style="max-width:100%; height:100%; object-fit:contain; border-radius:8px;">` 
-        : `<iframe src="${finalUrl}" width="100%" height="100%" style="border-radius:8px;"></iframe>`;
-    
-    modal.style.display = "flex"; 
-    
-    // Zero-Lag: Usamos requestAnimationFrame para abrir el modal instantáneamente sin retrasos
-    requestAnimationFrame(() => {
-        modal.style.opacity = "1";
-    });
+    const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase();
+    const t = document.getElementById("preview-title");
+    t.innerHTML = "<i class='fa-solid fa-file-lines'></i> ";
+    t.appendChild(document.createTextNode(titulo || ''));
+
+    let html;
+    if (tipo === "image") html = `<img src="${url}" style="max-width:100%; height:100%; object-fit:contain; border-radius:8px;">`;
+    else if (tipo === "pdf") html = `<iframe src="${url}#toolbar=0&navpanes=0&scrollbar=0" width="100%" height="100%" style="border-radius:8px;"></iframe>`;
+    else if (tipo === "video") html = `<video src="${url}" controls autoplay style="max-width:100%; max-height:100%;"></video>`;
+    else if (tipo === "audio") html = `<audio src="${url}" controls autoplay></audio>`;
+    else if (['doc','docx','xls','xlsx','ppt','pptx'].includes(ext)) html = `<iframe src="https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}" width="100%" height="100%" style="border-radius:8px;"></iframe>`;
+    else html = `<div class="sin-vista"><i class="fa-solid fa-file-circle-question"></i><p>Este tipo de archivo no tiene vista previa.</p><a href="${url}" target="_blank" rel="noopener">Abrir archivo</a></div>`;
+
+    document.getElementById("preview-container").innerHTML = html;
+    modal.style.display = "flex";
+    requestAnimationFrame(() => { modal.style.opacity = "1"; });
 }
 
 function cerrarPreviewModal() {
