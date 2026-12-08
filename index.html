@@ -244,7 +244,31 @@
                 <section class="view" id="sobre-mi">
                     <div class="view-wrap info-section">
                         <h1 class="section-title">¡Hola, qué tal! 👋</h1>
-                        <img src="images/mi-foto.jpg" alt="Foto de Jhan Marco" class="foto-perfil-mini" onerror="this.src='https://cdn-icons-png.flaticon.com/512/4140/4140048.png'">
+                        <div class="perfil-hero">
+                            <div class="foto-wrap">
+                                <div class="foto-flotante">
+                                    <div class="foto-marco">
+                                        <img src="images/mi-foto.jpg" alt="Foto de Jhan Marco" onerror="this.src='https://cdn-icons-png.flaticon.com/512/4140/4140048.png'">
+                                    </div>
+                                </div>
+                                <div class="foto-sombra"></div>
+                            </div>
+                            <div class="perfil-datos">
+                                <span class="perfil-eyebrow"><i class="fa-solid fa-circle-user"></i> Perfil del estudiante</span>
+                                <div class="perfil-dato">
+                                    <span class="dato-icono"><i class="fa-solid fa-user-graduate"></i></span>
+                                    <div><small>Estudiante</small><strong class="dato-nombre letras-onda">Mucha Quinto Jhan Marco</strong></div>
+                                </div>
+                                <div class="perfil-dato">
+                                    <span class="dato-icono"><i class="fa-solid fa-id-card"></i></span>
+                                    <div><small>Código</small><strong class="gradient">T01299J</strong></div>
+                                </div>
+                                <div class="perfil-dato">
+                                    <span class="dato-icono"><i class="fa-solid fa-laptop-code"></i></span>
+                                    <div><small>Carrera</small><strong class="gradient">Ingeniería de Sistemas y Computación</strong></div>
+                                </div>
+                            </div>
+                        </div>
                         <div class="info-cards stagger">
                             <div class="card">
                                 <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&q=80" alt="Código SQL">
@@ -296,107 +320,121 @@
                     <div class="view-wrap my-project">
             <h1 class="section-title">Mi Portafolio <span class="gradient">(2 Unidades)</span> <i class="fa-solid fa-laptop-code"></i></h1>
             
-            <div class="unidad-container">
-                <h2 class="unidad-title"><i class="fa-solid fa-folder-tree"></i> Unidad I (Semanas 1 - 4)</h2>
-                <div class="weeks-grid">
-                    <div class="week-card" data-semana="1">
-                        <h2><i class="fa-solid fa-diagram-project"></i> Semana 1</h2>
-                        <p class="desc-text">Modelo conceptual inicial del sistema.</p>
-                        <div class="files-container"></div>
+                        <div class="unidad-container open" data-unidad="1">
+                <button class="unidad-head" type="button" aria-expanded="true">
+                    <span class="unidad-hex"><b>1</b></span>
+                    <span class="unidad-info">
+                        <h2 class="unidad-title">Unidad 1</h2>
+                        <small class="unidad-sub">0 de 4 semanas con tareas</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-up unidad-chev"></i>
+                </button>
+                <div class="unidad-body"><div class="unidad-inner"><div class="unidad-content weeks-list">
+                        <div class="week-card" data-semana="1">
+                            <div class="week-head"><h2>Semana 1</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Modelo conceptual inicial del sistema.</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                    <div class="week-card" data-semana="2">
-                        <h2><i class="fa-solid fa-table-cells-large"></i> Semana 2</h2>
-                        <p class="desc-text">Reporte de normalización de tablas (1FN, 2FN, 3FN).</p>
-                        <div class="files-container"></div>
+                        </div>
+                        <div class="week-card" data-semana="2">
+                            <div class="week-head"><h2>Semana 2</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Reporte de normalización de tablas (1FN, 2FN, 3FN).</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                    <div class="week-card" data-semana="3">
-                        <h2><i class="fa-solid fa-key"></i> Semana 3</h2>
-                        <p class="desc-text">Definición de llaves primarias y foráneas (Integridad Referencial).</p>
-                        <div class="files-container"></div>
+                        </div>
+                        <div class="week-card" data-semana="3">
+                            <div class="week-head"><h2>Semana 3</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Definición de llaves primarias y foráneas (Integridad Referencial).</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                    <div class="week-card" data-semana="4">
-                        <h2><i class="fa-solid fa-code-merge"></i> Semana 4</h2>
-                        <p class="desc-text">Consultas con INNER JOIN múltiples.</p>
-                        <div class="files-container"></div>
+                        </div>
+                        <div class="week-card" data-semana="4">
+                            <div class="week-head"><h2>Semana 4</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Consultas con INNER JOIN múltiples.</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                </div>
+                        </div>
+                </div></div></div>
             </div>
 
-            <div class="unidad-container">
-                <h2 class="unidad-title"><i class="fa-solid fa-database"></i> Unidad II (Semanas 5 - 8)</h2>
-                <div class="weeks-grid">
-                    <div class="week-card" data-semana="5">
-                        <h2><i class="fa-solid fa-calculator"></i> Semana 5</h2>
-                        <p class="desc-text">Aún no hay archivos subidos.</p>
-                        <div class="files-container"></div>
+            <div class="unidad-container open" data-unidad="2">
+                <button class="unidad-head" type="button" aria-expanded="true">
+                    <span class="unidad-hex"><b>2</b></span>
+                    <span class="unidad-info">
+                        <h2 class="unidad-title">Unidad 2</h2>
+                        <small class="unidad-sub">0 de 4 semanas con tareas</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-up unidad-chev"></i>
+                </button>
+                <div class="unidad-body"><div class="unidad-inner"><div class="unidad-content weeks-list">
+                        <div class="week-card" data-semana="5">
+                            <div class="week-head"><h2>Semana 5</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Aún no hay archivos subidos.</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                    <div class="week-card" data-semana="6">
-                        <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Semana 6</h2>
-                        <p class="desc-text">Aún no hay archivos subidos.</p>
-                        <div class="files-container"></div>
+                        </div>
+                        <div class="week-card" data-semana="6">
+                            <div class="week-head"><h2>Semana 6</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Aún no hay archivos subidos.</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                    <div class="week-card" data-semana="7">
-                        <h2><i class="fa-solid fa-terminal"></i> Semana 7</h2>
-                        <p class="desc-text">Aún no hay archivos subidos.</p>
-                        <div class="files-container"></div>
+                        </div>
+                        <div class="week-card" data-semana="7">
+                            <div class="week-head"><h2>Semana 7</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Aún no hay archivos subidos.</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                    <div class="week-card" data-semana="8" style="border-color: rgba(234, 179, 8, 0.5);">
-                        <h2 style="color: #eab308;"><i class="fa-solid fa-graduation-cap"></i> Semana 8</h2>
-                        <p class="desc-text">Semana de Exámenes Parciales del Taller.</p>
-                        <div class="files-container"></div>
+                        </div>
+                        <div class="week-card" data-semana="8">
+                            <div class="week-head"><h2>Semana 8</h2><span class="tareas-badge vacio">Sin tareas</span></div>
+                            <p class="desc-text">Semana de Exámenes Parciales del Taller.</p>
+                            <div class="files-container"></div>
                         <div class="admin-controls">
                             <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
                             <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
                             <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
                             <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
                         </div>
-                    </div>
-                </div>
+                        </div>
+                </div></div></div>
             </div>
 
-            </div>
+                    </div>
                 </section>
 
                 <!-- ================= ENTRETENIMIENTO ================= -->
@@ -467,3 +505,4 @@
     <script src="script.js"></script>
 </body>
 </html>
+
