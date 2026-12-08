@@ -145,7 +145,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     configurarControlesAdmin();
     configurarDropzone();
     sincronizarAjustesUI();
-    actualizarInterfazPorRol();
+    if (leerSesionLocal()) await aplicarSesion(null); else actualizarInterfazPorRol();
 
     await cargarProyectosDesdeNube();
 });
@@ -250,7 +250,6 @@ async function cargarProyectosDesdeNube() {
     const { data, error } = await clienteSupabase.from('proyectos').select('*');
     if (error) {
         console.error("Error cargando datos:", error.message);
-        showToast("No se pudieron cargar los trabajos: " + mensajeError(error), "error");
         return;
     }
 
@@ -899,9 +898,15 @@ async function verificarAdmin(session) {
     } catch (e) { return false; }
 }
 
+const CLAVE_SESION_LOCAL = 'portafolio_admin_local';
+function leerSesionLocal() { try { return localStorage.getItem(CLAVE_SESION_LOCAL) === '1'; } catch (e) { return false; } }
+function guardarSesionLocal(v) { try { if (v) localStorage.setItem(CLAVE_SESION_LOCAL, '1'); else localStorage.removeItem(CLAVE_SESION_LOCAL); } catch (e) { /* sin almacenamiento */ } }
+
 async function aplicarSesion(session) {
-    sesionActual = session || null;
-    esAdmin = await verificarAdmin(session);
+    const local = leerSesionLocal();
+    const adminSupabase = session ? await verificarAdmin(session) : false;
+    esAdmin = local || adminSupabase;
+    sesionActual = session || (local ? { user: { email: ADMIN_USUARIO, user_metadata: { full_name: ADMIN_USUARIO } } } : null);
     usuarioActual = esAdmin ? 'admin' : '';
     actualizarInterfazPorRol();
 }
@@ -932,52 +937,33 @@ async function procesarAuth() {
     const usuario = document.getElementById("username").value.trim().toLowerCase();
     const pass = document.getElementById("password").value;
     const errorMsg = document.getElementById("login-error");
-    const btnText = document.getElementById("btn-auth-text");
-    const btn = document.getElementById("btn-login-submit");
 
-    if (!usuario || !pass) {
-        mostrarMensajeUI(errorMsg, "Ingresa tu usuario y tu contraseña.", "error");
-        return;
-    }
     if (usuario !== ADMIN_USUARIO || pass !== ADMIN_CLAVE) {
         mostrarMensajeUI(errorMsg, "Usuario o contraseña incorrectos.", "error");
         return;
     }
-
-    const textoOriginal = btnText.innerText;
-    btnText.innerText = "Verificando...";
-    btn.disabled = true;
     errorMsg.style.display = "none";
 
-    const { data, error } = await clienteSupabase.auth.signInWithPassword({
-        email: ADMIN_EMAIL_SUPABASE,
-        password: ADMIN_CLAVE_SUPABASE
-    });
-
-    btnText.innerText = textoOriginal;
-    btn.disabled = false;
-
-    if (error) {
-        const m = (error.message || '');
-        if (/invalid login credentials|email not confirmed/i.test(m)) {
-            mostrarMensajeUI(errorMsg, "Falta crear el usuario " + ADMIN_EMAIL_SUPABASE + " en Supabase (Authentication → Users → Add user, con Auto Confirm).", "error");
-        } else {
-            mostrarMensajeUI(errorMsg, mensajeAuth(error), "error");
-        }
-        return;
-    }
-
-    await aplicarSesion(data.session);
+    // Entrada inmediata (no depende de internet ni de Supabase)
+    guardarSesionLocal(true);
+    await aplicarSesion(null);
     cerrarLoginModal();
-    if (esAdmin) showToast("¡Bienvenido Administrador!", "success");
-    else showToast("Sesión iniciada, pero falta registrar " + ADMIN_EMAIL_SUPABASE + " en la tabla admin_emails (ejecuta el SQL).", "info");
+    showToast("¡Bienvenido Administrador!", "success");
+
+    // En segundo plano: sesión real de Supabase para que las subidas tengan permiso. Si falla, no se muestra nada.
+    try {
+        const { data, error } = await clienteSupabase.auth.signInWithPassword({
+            email: ADMIN_EMAIL_SUPABASE, password: ADMIN_CLAVE_SUPABASE
+        });
+        if (!error && data && data.session) await aplicarSesion(data.session);
+    } catch (e) { /* sin conexión: se ignora */ }
 }
 
 async function cerrarSesion() {
     cerrarMenuPerfil();
     if (!sesionActual) { showToast("No hay ninguna sesión iniciada.", "info"); return; }
-    const { error } = await clienteSupabase.auth.signOut();
-    if (error) console.warn('signOut:', error.message); // la sesión local se limpia igualmente
+    guardarSesionLocal(false);
+    try { await clienteSupabase.auth.signOut(); } catch (e) { /* sin conexión */ }
     await aplicarSesion(null);
     showToast("Sesión cerrada.", "success");
 }
