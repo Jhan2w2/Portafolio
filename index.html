@@ -4,176 +4,306 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portafolio de Trabajos - Jhan Marco</title>
-    
+
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    
+
     <!-- Enlace al archivo CSS externo -->
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="light-mode">
+<body>
 
     <div id="toast-container"></div>
 
-    <div id="login-overlay">
+    <!-- ============ MODAL: INICIAR SESIÓN (Supabase Auth) ============ -->
+    <div id="login-overlay" class="overlay" onclick="cerrarLoginModal()">
         <div id="particles-container"></div>
-        <div class="login-card">
-            <div class="close-login" onclick="cerrarLoginModal()"><i class='bx bx-x'></i></div>
-            <div class="login-avatar"><i class="fa-solid fa-user-shield"></i></div>
-            
-            <h2 id="auth-title">Acceso <span class="gradient-text">Admin</span></h2>
-            <p class="login-subtitle">Ingresa tus credenciales para administrar los archivos</p>
-            
-            <div class="input-group">
-                <i class='bx bx-envelope input-icon'></i>
-                <input type="email" id="username" placeholder="Correo de Administrador">
-            </div>
-            <div class="input-group">
-                <i class='bx bx-lock-alt input-icon'></i>
-                <input type="password" id="password" placeholder="Contraseña">
-                <i class='bx bx-hide toggle-password' id="togglePassword"></i>
-            </div>
-            <p id="login-error"><i class='bx bx-error-circle'></i> Credenciales incorrectas.</p>
-            
-            <button class="login-btn" onclick="procesarAuth()">
-                <span id="btn-auth-text">Ingresar como Administrador</span>
-                <i class="fa-solid fa-key"></i>
-            </button>
+        <div class="login-card" onclick="event.stopPropagation()">
+            <button class="close-login" onclick="cerrarLoginModal()" title="Cerrar" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
 
-            <div class="login-reminder" id="login-reminder" onclick="autocompletarCredenciales()" title="Clic para autocompletar">
-                <span class="reminder-title"><i class='bx bx-bulb'></i> Recordatorio</span>
-                <span><b>Usuario:</b> <span id="reminder-user"></span></span>
-                <span><b>Contraseña:</b> <span id="reminder-pass"></span></span>
-                <small>Clic aquí para autocompletar</small>
+            <div class="login-form-side">
+                <div class="login-brand">
+                    <img src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="UPLA" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Logo_UPLA_-_Universidad_Peruana_Los_Andes.png/1200px-Logo_UPLA_-_Universidad_Peruana_Los_Andes.png'">
+                </div>
+                <h2 id="auth-title">Iniciar sesión</h2>
+                <p class="login-subtitle">Accede para administrar tus trabajos y archivos.</p>
+
+                <label class="field-label" for="username">Correo electrónico</label>
+                <div class="input-group">
+                    <i class="fa-regular fa-envelope input-icon"></i>
+                    <input type="email" id="username" placeholder="tucorreo@ejemplo.com" autocomplete="email">
+                </div>
+
+                <label class="field-label" for="password">Contraseña</label>
+                <div class="input-group">
+                    <i class="fa-solid fa-lock input-icon"></i>
+                    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+                    <i class="fa-regular fa-eye-slash toggle-password" id="togglePassword" title="Mostrar u ocultar contraseña"></i>
+                </div>
+
+                <p id="login-error"></p>
+
+                <button class="login-btn" id="btn-login-submit" onclick="procesarAuth()">
+                    <span id="btn-auth-text">Iniciar sesión</span>
+                </button>
+
+                <div class="login-divider"><span>o continúa con</span></div>
+
+                <div class="social-row">
+                    <button class="social-btn" onclick="iniciarSesionOAuth('google')" title="Continuar con Google" aria-label="Google"><i class="fa-brands fa-google"></i></button>
+                    <button class="social-btn" onclick="iniciarSesionOAuth('github')" title="Continuar con GitHub" aria-label="GitHub"><i class="fa-brands fa-github"></i></button>
+                    <button class="social-btn" onclick="iniciarSesionOAuth('facebook')" title="Continuar con Facebook" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></button>
+                </div>
+            </div>
+
+            <div class="login-art-side">
+                <div class="login-art-text">
+                    <span class="art-eyebrow">Portafolio UPLA</span>
+                    <h3>Bienvenido</h3>
+                    <p>Inicia sesión para subir, modificar y organizar los trabajos de tus 16 semanas. Los visitantes solo pueden visualizarlos.</p>
+                </div>
             </div>
         </div>
     </div>
 
-    <div id="preview-modal" onclick="cerrarPreviewModal()">
+    <!-- ============ MODAL: VISTA PREVIA ============ -->
+    <div id="preview-modal" class="overlay" onclick="cerrarPreviewModal()">
         <div class="preview-card" onclick="event.stopPropagation()">
             <div class="preview-header">
                 <h3 id="preview-title"><i class="fa-solid fa-file-lines"></i> Vista Previa del Documento</h3>
-                <div class="close-preview" onclick="cerrarPreviewModal()"><i class='bx bx-x'></i></div>
+                <div class="preview-tools">
+                    <button class="tool-btn" id="preview-download" onclick="descargarPreview()" title="Descargar"><i class="fa-solid fa-download"></i></button>
+                    <button class="tool-btn btn-fullscreen-modal" onclick="toggleFullScreenModal()" title="Pantalla completa"><i class="fa-solid fa-expand"></i></button>
+                    <button class="tool-btn close-preview" onclick="cerrarPreviewModal()" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+                </div>
             </div>
-            <div id="preview-container" style="position: relative; flex-grow: 1; border-radius: 10px; overflow: hidden; background: transparent;"></div>
-            
-            <button class="btn-fullscreen-modal" onclick="toggleFullScreenModal()" title="Pantalla Completa">
-                <i class="fa-solid fa-expand"></i>
-            </button>
+            <div id="preview-container"></div>
         </div>
     </div>
 
-    <div class="container" id="main-portfolio">
-        <video class="back-vid" autoplay loop muted plays-inline src="videos/galaxy.mp4" onerror="this.style.display='none'"></video>
-
-        <header data-aos="fade-down" data-aos-duration="2000">
-            <div class="brand">
-                <img src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="logo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/1183/1183672.png'">
-                <h2>
-                    <span class="name-bold">Jhan Marco</span> 
-                    <span class="name-light">Mucha Quinto</span>
-                </h2>
+    <!-- ============ MODAL: SUBIR ARCHIVOS ============ -->
+    <div id="upload-modal" class="overlay" onclick="cerrarUploadModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h3><i class="fa-solid fa-cloud-arrow-up"></i> <span id="upload-title">Subir archivos</span></h3>
+                <button class="tool-btn" onclick="cerrarUploadModal()" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
             </div>
-
-            <ul>
-                <li><a href="#inicio"><i class="fa-solid fa-house"></i> Inicio</a></li>
-                <li><a href="#sobre-mi"><i class="fa-solid fa-user"></i> Sobre mí</a></li>
-                <li><a href="#habilidades"><i class="fa-solid fa-brain"></i> Habilidades</a></li>
-                <li><a href="#proyectos"><i class="fa-solid fa-briefcase"></i> Proyectos</a></li>
-            </ul>
-            
-            <div class="header-right">
-                <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn" title="Cambiar Tema">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
-
-                <button id="btn-auth-header" class="btn-auth" onclick="abrirLogin()">
-                    <i class="fa-solid fa-right-to-bracket"></i> <span id="text-auth-header">Iniciar Sesión</span>
-                </button>
+            <div class="modal-body">
+                <label class="dropzone" id="dropzone" for="upload-input">
+                    <i class="fa-solid fa-folder-plus"></i>
+                    <strong>Arrastra tus archivos o haz clic para elegirlos</strong>
+                    <span>Imágenes, PDF, Word, PowerPoint, Excel, código (HTML, CSS, JS, PY, JAVA, SQL, TXT…), ZIP y más. Máx. 50 MB por archivo.</span>
+                </label>
+                <input type="file" id="upload-input" multiple hidden>
+                <div id="upload-list"></div>
             </div>
-
-            <div class="menu-icon"><i class='bx bx-menu'></i></div>          
-        </header>
-
-        <div class="sidebar">
-            <div class="close-icon"><i class='bx bx-x'></i></div>
-            <ul>
-                <li><a href="#inicio"><i class="fa-solid fa-house"></i> Inicio</a></li>
-                <li><a href="#sobre-mi"><i class="fa-solid fa-user"></i> Sobre mí</a></li>
-                <li><a href="#habilidades"><i class="fa-solid fa-brain"></i> Habilidades</a></li>
-                <li><a href="#proyectos"><i class="fa-solid fa-briefcase"></i> Proyectos</a></li>
-                <li><a href="javascript:void(0);" id="btn-auth-sidebar" onclick="abrirLogin()"><i class="fa-solid fa-shield-halved"></i> <span id="text-auth-sidebar">Iniciar Sesión</span></a></li>
-                <li><a href="javascript:void(0);" onclick="toggleTheme()"><i class="fa-solid fa-circle-half-stroke"></i> Cambiar Tema</a></li>
-            </ul>
+            <div class="modal-foot">
+                <button class="btn-ghost" onclick="cerrarUploadModal()">Cancelar</button>
+                <button class="btn-primary" id="upload-confirm" onclick="confirmarSubida()"><i class="fa-solid fa-upload"></i> Subir a Supabase</button>
+            </div>
         </div>
+    </div>
 
-        <div class="blackhole-box" data-aos="fade-down" data-aos-duration="2000">
-            <video autoplay loop muted plays-inline src="videos/blackhole.mp4" onerror="this.style.display='none'"></video>
+    <!-- ============ MODAL: MODIFICAR SEMANA ============ -->
+    <div id="edit-modal" class="overlay" onclick="cerrarEditModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h3><i class="fa-solid fa-pen"></i> <span id="edit-title">Modificar semana</span></h3>
+                <button class="tool-btn" onclick="cerrarEditModal()" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <label class="field-label" for="edit-desc">Descripción</label>
+                <textarea id="edit-desc" rows="3" class="field-area" placeholder="Describe el trabajo de esta semana"></textarea>
+                <div id="edit-files"></div>
+            </div>
+            <div class="modal-foot">
+                <button class="btn-ghost" onclick="cerrarEditModal()">Cancelar</button>
+                <button class="btn-primary" id="edit-confirm" onclick="confirmarEdicion()"><i class="fa-solid fa-floppy-disk"></i> Guardar cambios</button>
+            </div>
         </div>
+    </div>
 
-        <section class="hero" id="inicio">
-            <div class="hero-info autoBlur" data-aos="fade-right" data-aos-duration="1000">
-                <h1 data-aos="fade-right" data-aos-duration="3000">Portafolio de <span class="gradient">Trabajos</span></h1>
-                <p>Bienvenido a mi portafolio de trabajos del taller. Aquí encontrarás mis proyectos y trabajos realizados.</p>
-                <button onclick="document.getElementById('proyectos').scrollIntoView();"><i class="fa-solid fa-folder-open"></i> Ver Trabajos</button>
+    <!-- ============ MODAL: CONFIGURACIÓN ============ -->
+    <div id="settings-modal" class="overlay" onclick="cerrarModal('settings-modal')">
+        <div class="modal-card modal-sm" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h3><i class="fa-solid fa-gear"></i> Configuración</h3>
+                <button class="tool-btn" onclick="cerrarModal('settings-modal')" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="hero-logo-box autoBlur" data-aos="fade-left" data-aos-duration="1500">
-                <img class="hero-logo" src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="Logo Universidad Peruana Los Andes" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Logo_UPLA_-_Universidad_Peruana_Los_Andes.png/1200px-Logo_UPLA_-_Universidad_Peruana_Los_Andes.png'">
-            </div>
-        </section>
-
-        <section class="info-section" id="sobre-mi">
-            <h1 class="section-title autoDisplay">¡Hola, qué tal! 👋</h1>
-            <img src="images/mi-foto.jpg" alt="Foto de Jhan Marco" class="foto-perfil-mini autoDisplay" onerror="this.src='https://cdn-icons-png.flaticon.com/512/4140/4140048.png'">
-            <div class="info-cards">
-                <div class="card autoDisplay">
-                    <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&q=80" alt="Código SQL">
-                    <h1>Soy Estudiante de Taller</h1>
-                    <p>Este es mi espacio personal diseñado para mostrar el modelado de datos y la creación de consultas avanzadas.</p>
+            <div class="modal-body">
+                <div class="setting-row">
+                    <div><strong>Tema</strong><small>Apariencia de toda la página</small></div>
+                    <div class="segmented" id="seg-theme">
+                        <button data-theme="dark" onclick="setTema('dark')"><i class="fa-solid fa-moon"></i> Oscuro</button>
+                        <button data-theme="light" onclick="setTema('light')"><i class="fa-solid fa-sun"></i> Claro</button>
+                    </div>
                 </div>
-                <div class="card autoDisplay">
-                    <img src="https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=800&q=80" alt="Análisis de Datos">
-                    <h1>Mi Pasión por los Datos</h1>
-                    <p>Me fascina estructurar información, asegurar la integridad mediante normalización estricta y crear procedimientos almacenados altamente optimizados.</p>
+                <div class="setting-row">
+                    <div><strong>Animaciones</strong><small>Fondos en movimiento y transiciones</small></div>
+                    <label class="switch"><input type="checkbox" id="pref-anim" onchange="setPref('pref_anim', this.checked)"><span></span></label>
                 </div>
-            </div>
-        </section>
-
-        <section class="skills-section" id="habilidades">
-            <h1 class="section-title autoDisplay">Mis Habilidades Técnicas <i class="fa-solid fa-dumbbell"></i></h1>
-            <div class="skills-box autoDisplay">
-                <div class="skill-card">
-                    <h1 class="gradient">Diseño de BD <i class="fa-solid fa-diagram-project"></i></h1>
-                    <p>Diseño modelos Entidad-Relación y relacionales, aplico reglas de normalización hasta la 3FN y utilizo herramientas de diagramado profesional.</p>  
-                </div>
-                <div class="skill-card">
-                    <h1 class="gradient">Desarrollo SQL <i class="fa-solid fa-code"></i></h1>
-                    <p>Manejo de consultas T-SQL, restricciones (PK, FK), INNER JOINs complejos, subconsultas y procedimientos almacenados en SQL Server.</p>
+                <div class="setting-row">
+                    <div><strong>Sonidos de clic</strong><small>Efecto de sonido al pulsar botones</small></div>
+                    <label class="switch"><input type="checkbox" id="pref-sound" onchange="setPref('pref_sound', this.checked)"><span></span></label>
                 </div>
             </div>
+        </div>
+    </div>
 
-            <div class="slider autoBlur" style="--width: 80px; --height: 80px; --quantity: 9;">
-                <div class="list">
-                    <div class="item" style="--position: 1"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/microsoftsqlserver/microsoftsqlserver-plain.svg" alt="SQL Server" title="SQL Server"></div>
-                    <div class="item" style="--position: 2"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg" alt="MySQL" title="MySQL"></div>
-                    <div class="item" style="--position: 3"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" alt="PostgreSQL" title="PostgreSQL"></div>
-                    <div class="item" style="--position: 4"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/azure/azure-original.svg" alt="Azure" title="Microsoft Azure"></div>
-                    <div class="item" style="--position: 5"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg" alt="Java" title="Java"></div>
-                    <div class="item" style="--position: 6"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" alt="HTML5" title="HTML5"></div>
-                    <div class="item" style="--position: 7"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" alt="CSS3" title="CSS3"></div>
-                    <div class="item" style="--position: 8"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" alt="JavaScript" title="JavaScript"></div>
-                    <div class="item" style="--position: 9"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg" alt="GitHub" title="GitHub" style="filter: invert(1);"></div>
-                </div>
+    <!-- ============ MODAL: AYUDA ============ -->
+    <div id="help-modal" class="overlay" onclick="cerrarModal('help-modal')">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h3><i class="fa-solid fa-circle-question"></i> Ayuda</h3>
+                <button class="tool-btn" onclick="cerrarModal('help-modal')" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
             </div>
-        </section>
+            <div class="modal-body help-body">
+                <h4><i class="fa-solid fa-compass"></i> Navegar</h4>
+                <p>Usa la barra lateral para cambiar entre <b>Inicio</b>, <b>Sobre mí</b>, <b>Habilidades</b> y <b>Proyectos</b>. El contenido cambia a la derecha sin recargar la página.</p>
 
-        <section class="my-project" id="proyectos">
-            <h1 class="section-title autoDisplay">Mi Portafolio <span class="gradient">(4 Unidades)</span> <i class="fa-solid fa-laptop-code"></i></h1>
+                <h4><i class="fa-solid fa-folder-open"></i> Ver los trabajos</h4>
+                <p>En <b>Proyectos</b> encontrarás las 16 semanas agrupadas en 4 unidades. Cada archivo tiene una tarjeta con su título y vista previa. Usa <b>Ver</b> para abrirlo, el icono de expandir para pantalla completa y el de descarga para guardarlo.</p>
+
+                <h4><i class="fa-solid fa-robot"></i> Asistente (chatbot)</h4>
+                <p>El botón del robot, abajo a la derecha, abre a Botcito. Pregúntale por cualquier semana o tema del taller.</p>
+
+                <h4><i class="fa-solid fa-user-shield"></i> Administrar (solo con sesión)</h4>
+                <p>Pulsa <b>Iniciar sesión</b> (arriba a la derecha) con la cuenta administradora. Entonces cada semana mostrará: <b>Subir</b> (uno o varios archivos, con título editable), <b>Guardar</b>, <b>Modificar</b> (descripción y títulos) y <b>Eliminar</b> (borra todo el contenido de esa semana). Cada tarjeta de archivo tiene además su propio botón para eliminarla individualmente.</p>
+
+                <h4><i class="fa-solid fa-user"></i> Perfil</h4>
+                <p>Abajo a la izquierda ves tu estado de sesión. Desde ahí accedes a Configuración, Ayuda y Cerrar sesión. Sin sesión, la página es de solo lectura.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== APLICACIÓN ===================== -->
+    <div class="app" id="main-portfolio">
+        <video class="back-vid" autoplay loop muted playsinline src="videos/galaxy.mp4" onerror="this.style.display='none'"></video>
+
+        <div class="sb-backdrop" id="sb-backdrop" onclick="cerrarSidebarMovil()"></div>
+
+        <!-- ===== BARRA LATERAL ===== -->
+        <aside class="sidebar" id="sidebar">
+            <a class="sb-logo" href="#inicio" onclick="mostrarSeccion('inicio'); return false;" aria-label="Inicio">
+                <img src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="Logo UPLA" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Logo_UPLA_-_Universidad_Peruana_Los_Andes.png/1200px-Logo_UPLA_-_Universidad_Peruana_Los_Andes.png'">
+            </a>
+
+            <nav class="sb-nav">
+                <button class="nav-item active" data-view="inicio"><i class="fa-solid fa-house"></i><span>Inicio</span></button>
+                <button class="nav-item" data-view="sobre-mi"><i class="fa-solid fa-user"></i><span>Sobre mí</span></button>
+                <button class="nav-item" data-view="habilidades"><i class="fa-solid fa-brain"></i><span>Habilidades</span></button>
+                <button class="nav-item" data-view="proyectos"><i class="fa-solid fa-briefcase"></i><span>Proyectos</span></button>
+            </nav>
+
+            <div class="sb-profile">
+                <div class="profile-menu" id="profile-menu" role="menu">
+                    <div class="pm-email" id="pm-email">Sin sesión iniciada</div>
+                    <button class="pm-item" onclick="abrirConfiguracion()" role="menuitem"><i class="fa-solid fa-gear"></i> Configuración</button>
+                    <button class="pm-item" onclick="abrirAyuda()" role="menuitem"><i class="fa-regular fa-circle-question"></i> Ayuda</button>
+                    <div class="pm-sep"></div>
+                    <button class="pm-item" id="pm-logout" onclick="cerrarSesion()" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión</button>
+                </div>
+                <button class="profile-btn" id="profile-btn" aria-haspopup="true" aria-expanded="false">
+                    <span class="avatar" id="profile-avatar"><i class="fa-solid fa-user"></i></span>
+                    <span class="profile-info">
+                        <strong id="profile-name">Visitante</strong>
+                        <small id="profile-status"><i class="status-dot"></i> Sin sesión</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-up profile-chev"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ===== ÁREA PRINCIPAL ===== -->
+        <div class="main" id="main">
+            <header class="topbar">
+                <button class="menu-toggle" id="menu-toggle" onclick="abrirSidebarMovil()" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button>
+                <div class="topbar-title"><span id="topbar-title">Inicio</span></div>
+                <button id="btn-login-top" class="btn-login-top" onclick="abrirLogin()">
+                    <i class="fa-solid fa-right-to-bracket"></i> <span>Iniciar sesión</span>
+                </button>
+            </header>
+
+            <main class="views">
+
+                <!-- ================= INICIO ================= -->
+                <section class="view active" id="inicio">
+                    <div class="hero">
+                        <div class="hero-bg">
+                            <video autoplay loop muted playsinline src="videos/blackhole.mp4" onerror="this.style.display='none'"></video>
+                        </div>
+                        <div class="hero-inner stagger">
+                            <img class="hero-logo" src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="Logo Universidad Peruana Los Andes" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Logo_UPLA_-_Universidad_Peruana_Los_Andes.png/1200px-Logo_UPLA_-_Universidad_Peruana_Los_Andes.png'">
+                            <div class="hero-badge"><i class="badge-dot"></i> Portafolio del Taller · UPLA</div>
+                            <h1>Portafolio de <span class="gradient">Trabajos</span></h1>
+                            <p>Bienvenido a mi portafolio de trabajos del taller. Aquí encontrarás mis proyectos y trabajos realizados.</p>
+                            <div class="hero-actions">
+                                <button class="btn-pill primary" onclick="mostrarSeccion('proyectos')"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Trabajos</button>
+                                <button class="btn-pill light" onclick="mostrarSeccion('sobre-mi')">Sobre mí</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= SOBRE MÍ ================= -->
+                <section class="view" id="sobre-mi">
+                    <div class="view-wrap info-section">
+                        <h1 class="section-title">¡Hola, qué tal! 👋</h1>
+                        <img src="images/mi-foto.jpg" alt="Foto de Jhan Marco" class="foto-perfil-mini" onerror="this.src='https://cdn-icons-png.flaticon.com/512/4140/4140048.png'">
+                        <div class="info-cards stagger">
+                            <div class="card">
+                                <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&q=80" alt="Código SQL">
+                                <h1>Soy Estudiante de Taller</h1>
+                                <p>Este es mi espacio personal diseñado para mostrar el modelado de datos y la creación de consultas avanzadas.</p>
+                            </div>
+                            <div class="card">
+                                <img src="https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=800&q=80" alt="Análisis de Datos">
+                                <h1>Mi Pasión por los Datos</h1>
+                                <p>Me fascina estructurar información, asegurar la integridad mediante normalización estricta y crear procedimientos almacenados altamente optimizados.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= HABILIDADES ================= -->
+                <section class="view" id="habilidades">
+                    <div class="view-wrap skills-section">
+                        <h1 class="section-title">Mis Habilidades Técnicas <i class="fa-solid fa-dumbbell"></i></h1>
+                        <div class="skills-box stagger">
+                            <div class="skill-card">
+                                <h1 class="gradient">Diseño de BD <i class="fa-solid fa-diagram-project"></i></h1>
+                                <p>Diseño modelos Entidad-Relación y relacionales, aplico reglas de normalización hasta la 3FN y utilizo herramientas de diagramado profesional.</p>
+                            </div>
+                            <div class="skill-card">
+                                <h1 class="gradient">Desarrollo SQL <i class="fa-solid fa-code"></i></h1>
+                                <p>Manejo de consultas T-SQL, restricciones (PK, FK), INNER JOINs complejos, subconsultas y procedimientos almacenados en SQL Server.</p>
+                            </div>
+                        </div>
+
+                        <div class="slider" style="--width: 80px; --height: 80px; --quantity: 9;">
+                            <div class="list">
+                                <div class="item" style="--position: 1"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/microsoftsqlserver/microsoftsqlserver-plain.svg" alt="SQL Server" title="SQL Server"></div>
+                                <div class="item" style="--position: 2"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg" alt="MySQL" title="MySQL"></div>
+                                <div class="item" style="--position: 3"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" alt="PostgreSQL" title="PostgreSQL"></div>
+                                <div class="item" style="--position: 4"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/azure/azure-original.svg" alt="Azure" title="Microsoft Azure"></div>
+                                <div class="item" style="--position: 5"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg" alt="Java" title="Java"></div>
+                                <div class="item" style="--position: 6"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" alt="HTML5" title="HTML5"></div>
+                                <div class="item" style="--position: 7"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" alt="CSS3" title="CSS3"></div>
+                                <div class="item" style="--position: 8"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" alt="JavaScript" title="JavaScript"></div>
+                                <div class="item" style="--position: 9"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg" alt="GitHub" title="GitHub" class="icon-github"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= PROYECTOS ================= -->
+<section class="view" id="proyectos">
+                    <div class="view-wrap my-project">
+            <h1 class="section-title">Mi Portafolio <span class="gradient">(4 Unidades)</span> <i class="fa-solid fa-laptop-code"></i></h1>
             
-            <div class="unidad-container autoDisplay">
+            <div class="unidad-container">
                 <h2 class="unidad-title"><i class="fa-solid fa-folder-tree"></i> Unidad I (Semanas 1 - 4)</h2>
                 <div class="weeks-grid">
                     <div class="week-card" data-semana="1">
@@ -223,7 +353,7 @@
                 </div>
             </div>
 
-            <div class="unidad-container autoDisplay">
+            <div class="unidad-container">
                 <h2 class="unidad-title"><i class="fa-solid fa-database"></i> Unidad II (Semanas 5 - 8)</h2>
                 <div class="weeks-grid">
                     <div class="week-card" data-semana="5">
@@ -273,7 +403,7 @@
                 </div>
             </div>
 
-            <div class="unidad-container autoDisplay">
+            <div class="unidad-container">
                 <h2 class="unidad-title"><i class="fa-solid fa-layer-group"></i> Unidad III (Semanas 9 - 12)</h2>
                 <div class="weeks-grid">
                     <div class="week-card" data-semana="9">
@@ -323,7 +453,7 @@
                 </div>
             </div>
 
-            <div class="unidad-container autoDisplay">
+            <div class="unidad-container">
                 <h2 class="unidad-title"><i class="fa-solid fa-flag-checkered"></i> Unidad IV (Semanas 13 - 16)</h2>
                 <div class="weeks-grid">
                     <div class="week-card" data-semana="13">
@@ -372,53 +502,27 @@
                     </div>
                 </div>
             </div>
+                    </div>
+                </section>
 
-        </section> 
+            </main>
 
-        <section class="footer" style="justify-content: center;">
-            <div style="display: flex; align-items: center; gap: 15px;">
+            <footer class="footer">
                 <a href="#" target="_blank" class="github-icon-footer" title="Mi Perfil de GitHub">
                     <i class="fa-brands fa-github"></i>
                 </a>
-                <h1 style="display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px;">
-                    <i class="fa-regular fa-copyright" style="color: #d946ef; font-size: 18px;"></i> 
+                <h1>
+                    <i class="fa-regular fa-copyright"></i>
                     2026, Portafolio Diseñado para el Curso de Taller
                 </h1>
-            </div>
-        </section>
+            </footer>
+        </div>
     </div>
 
-    <!-- Scripts Externos Originales -->
-    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+    <!-- Scripts externos -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
-    <!-- Enlace al archivo JS externo -->
+
+    <!-- Enlace al archivo JS externo (única fuente de autenticación y subida de archivos) -->
     <script src="script.js"></script>
-
-    <!-- Acceso de administrador local (solo demostración) -->
-    <script>
-        // Este acceso reemplaza la validación de Supabase sin modificar script.js.
-        window.procesarAuth = function () {
-            const usuario = document.getElementById("username").value.trim();
-            const contra = document.getElementById("password").value;
-            const errorMsg = document.getElementById("login-error");
-
-            if (usuario === "admin" && contra === "123") {
-                usuarioActual = "admin";
-                actualizarInterfazPorRol();
-                cerrarLoginModal();
-                showToast("¡Bienvenido Administrador!", "success");
-            } else {
-                mostrarMensajeUI(errorMsg, "Usuario o contraseña incorrectos.", "error");
-            }
-        };
-
-        // Cierra la sesión local sin solicitar autenticación a Supabase.
-        window.cerrarSesion = function () {
-            usuarioActual = "";
-            actualizarInterfazPorRol();
-            showToast("Sesión cerrada.", "success");
-        };
-    </script>
 </body>
 </html>
