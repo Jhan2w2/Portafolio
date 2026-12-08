@@ -140,6 +140,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     configurarNavegacion();
+    configurarProyectosUI();
+    animarLetras();
     configurarPerfil();
     configurarLoginUI();
     configurarControlesAdmin();
@@ -235,7 +237,7 @@ function mensajeError(err) {
     if (/bucket not found/i.test(m)) return 'No existe el bucket "portafolio" en Supabase Storage (ejecuta supabase_setup.sql).';
     if (/exceed|too large|413|maximum allowed size/i.test(m)) return 'El archivo supera el tamaño máximo permitido por Supabase (50 MB en el plan Free).';
     if (/mime/i.test(m)) return 'El bucket rechaza este tipo de archivo (revisa allowed_mime_types del bucket).';
-    if (/failed to fetch|networkerror|network request/i.test(m)) return 'Error de red: no se pudo conectar con Supabase.';
+    if (/failed to fetch|networkerror|network request/i.test(m)) return 'No hay conexión con Supabase. Lo más probable es que el proyecto esté pausado: entra a supabase.com, abre tu proyecto y pulsa "Restore project". Revisa también tu internet.';
     return m;
 }
 
@@ -275,97 +277,121 @@ async function cargarProyectosDesdeNube() {
     }
 }
 
-// --- Tarjeta de archivo ---
+// --- Filas de archivo (estilo lista: tipo · título · nombre y tamaño · Ver / Descargar) ---
 function renderArchivosUI(card, archivos) {
     const container = card.querySelector('.files-container');
     container.innerHTML = '';
 
     if (!archivos || archivos.length === 0) {
         container.innerHTML = '<p class="no-files">Sin archivos subidos</p>';
+        actualizarResumenProyectos();
         return;
     }
 
     archivos.forEach((raw, index) => {
         const file = normalizarArchivo(raw);
-        const tarjeta = document.createElement('div');
-        tarjeta.className = 'file-card';
-        tarjeta.dataset.type = file.type;
+        const abrir = () => abrirPreviewModal(file.type, file.url, file.title, { file });
 
-        // 1. Cabecera: título del tema arriba + formato
-        const head = document.createElement('div');
-        head.className = 'file-card-head';
-        const h4 = document.createElement('h4');
-        h4.className = 'file-title';
-        h4.textContent = file.title;
-        h4.title = file.title + (file.name ? ' — ' + file.name : '');
-        const badge = document.createElement('span');
-        badge.className = 'ext-badge';
-        badge.textContent = (file.ext || file.type).toUpperCase();
-        head.appendChild(h4);
-        head.appendChild(badge);
-        tarjeta.appendChild(head);
+        const fila = document.createElement('div');
+        fila.className = 'file-row';
+        fila.dataset.type = file.type;
 
-        // 2. Vista previa debajo del título
-        const thumb = document.createElement('div');
-        thumb.className = 'file-thumb';
-        thumb.title = "Visualizar";
-        thumb.onclick = () => abrirPreviewModal(file.type, file.url, file.title, { file });
-        const ic = iconoArchivo(file);
-        if (file.type === 'image') {
-            const img = document.createElement('img');
-            img.loading = 'lazy';
-            img.alt = file.title;
-            img.src = file.url;
-            img.onerror = () => { thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i>`; };
-            thumb.appendChild(img);
-        } else if (file.type === 'pdf') {
-            thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i><span class="thumb-label">PDF · clic para ver</span>`;
-        } else if (file.type === 'code') {
-            thumb.classList.add('is-code');
-            thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i>`;
-            observarVistaCodigo(thumb, file);
-        } else {
-            thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i><span class="thumb-label">${esc(file.name)}</span>`;
-        }
-        tarjeta.appendChild(thumb);
+        const ext = document.createElement('div');
+        ext.className = 'file-ext';
+        ext.textContent = (file.ext || file.type).toUpperCase().slice(0, 4);
+        fila.appendChild(ext);
 
-        // 3. Acciones
-        const actionsDiv = document.createElement('div');
-        actionsDiv.className = 'file-actions';
+        const main = document.createElement('div');
+        main.className = 'file-main';
+        main.title = 'Visualizar';
+        main.onclick = abrir;
+        const titulo = document.createElement('h4');
+        titulo.className = 'row-title';
+        titulo.textContent = file.title;
+        const meta = document.createElement('div');
+        meta.className = 'row-meta';
+        meta.textContent = file.name + (file.size ? ' · ' + formatBytes(file.size) : '');
+        main.appendChild(titulo);
+        main.appendChild(meta);
+        fila.appendChild(main);
+
+        const acciones = document.createElement('div');
+        acciones.className = 'row-actions';
 
         const btnVer = document.createElement('button');
-        btnVer.className = 'btn-ver';
-        btnVer.title = "Visualizar";
-        btnVer.innerHTML = `<i class="fa-solid fa-eye"></i> Ver`;
-        btnVer.onclick = (e) => { e.stopPropagation(); abrirPreviewModal(file.type, file.url, file.title, { file }); };
-        actionsDiv.appendChild(btnVer);
+        btnVer.className = 'btn-row ver';
+        btnVer.textContent = 'Ver';
+        btnVer.title = 'Visualizar (dentro podrás ampliar a pantalla completa)';
+        btnVer.onclick = (e) => { e.stopPropagation(); abrir(); };
+        acciones.appendChild(btnVer);
 
-        const btnFull = document.createElement('button');
-        btnFull.className = 'btn-square';
-        btnFull.title = "Ampliar a pantalla completa";
-        btnFull.innerHTML = `<i class="fa-solid fa-expand"></i>`;
-        btnFull.onclick = (e) => { e.stopPropagation(); abrirPreviewModal(file.type, file.url, file.title, { file, fullscreen: true }); };
-        actionsDiv.appendChild(btnFull);
-
-        const btnDownload = document.createElement('button');
-        btnDownload.className = 'btn-square';
-        btnDownload.title = "Descargar archivo";
-        btnDownload.innerHTML = `<i class="fa-solid fa-download"></i>`;
-        btnDownload.onclick = (e) => { e.stopPropagation(); descargarArchivo(file, btnDownload); };
-        actionsDiv.appendChild(btnDownload);
+        const btnDesc = document.createElement('button');
+        btnDesc.className = 'btn-row desc';
+        btnDesc.textContent = 'Descargar';
+        btnDesc.onclick = (e) => { e.stopPropagation(); descargarArchivo(file, btnDesc); };
+        acciones.appendChild(btnDesc);
 
         // Eliminar individual (solo administrador)
         if (usuarioActual === 'admin') {
             const btnDelete = document.createElement('button');
             btnDelete.className = 'btn-square btn-square-danger';
-            btnDelete.title = "Eliminar este archivo";
+            btnDelete.title = 'Eliminar este archivo';
             btnDelete.innerHTML = '<i class="fa-solid fa-trash"></i>';
             btnDelete.onclick = (e) => { e.stopPropagation(); eliminarArchivoEspecifico(card, index); };
-            actionsDiv.appendChild(btnDelete);
+            acciones.appendChild(btnDelete);
         }
 
-        tarjeta.appendChild(actionsDiv);
-        container.appendChild(tarjeta);
+        fila.appendChild(acciones);
+        container.appendChild(fila);
+    });
+    actualizarResumenProyectos();
+}
+
+// Contadores: "N tareas" por semana y "X de 4 semanas con tareas" por unidad
+function actualizarResumenProyectos() {
+    document.querySelectorAll('.week-card').forEach(card => {
+        const n = archivosDe(card).length;
+        const b = card.querySelector('.tareas-badge');
+        if (!b) return;
+        b.textContent = n ? `${n} ${n === 1 ? 'tarea' : 'tareas'}` : 'Sin tareas';
+        b.classList.toggle('vacio', !n);
+    });
+    document.querySelectorAll('.unidad-container').forEach(u => {
+        const cards = Array.from(u.querySelectorAll('.week-card'));
+        const con = cards.filter(c => archivosDe(c).length > 0).length;
+        const s = u.querySelector('.unidad-sub');
+        if (s) s.textContent = `${con} de ${cards.length} semanas con tareas`;
+    });
+}
+
+// Unidades desplegables
+function configurarProyectosUI() {
+    document.querySelectorAll('.unidad-head').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const u = btn.closest('.unidad-container');
+            const abierto = u.classList.toggle('open');
+            btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+        });
+    });
+    actualizarResumenProyectos();
+}
+
+// Letras con movimiento (Sobre mí)
+function animarLetras() {
+    document.querySelectorAll('.letras-onda').forEach(el => {
+        if (el.dataset.listo) return;
+        const txt = el.textContent;
+        el.textContent = '';
+        el.setAttribute('aria-label', txt);
+        Array.from(txt).forEach((ch, i) => {
+            const s = document.createElement('span');
+            s.className = 'letra';
+            s.setAttribute('aria-hidden', 'true');
+            s.style.setProperty('--i', i);
+            s.textContent = ch === ' ' ? '\u00A0' : ch;
+            el.appendChild(s);
+        });
+        el.dataset.listo = '1';
     });
 }
 
@@ -1161,6 +1187,8 @@ function abrirPreviewModal(tipo, url, titulo, opciones) {
 
     if (tipo === "image") {
         cont.innerHTML = `<img src="${esc(url)}" alt="${esc(titulo)}">`;
+        const im = cont.querySelector('img');
+        if (im) { im.style.cursor = 'zoom-in'; im.title = 'Doble clic para pantalla completa'; im.addEventListener('dblclick', toggleFullScreenModal); }
     } else if (tipo === "pdf") {
         // Parámetros que ocultan las barras estorbosas de Chrome/Edge
         cont.innerHTML = `<iframe src="${esc(url)}#toolbar=0&navpanes=0&scrollbar=0" title="${esc(titulo)}"></iframe>`;
@@ -2397,4 +2425,3 @@ const BM = (function () {
     return { activar, pausarAlSalir, accionOverlay, pausar,
              _debug: () => ({ estado, jugadores, bombas, flamas, mapa, items, tiempo }) };
 })();
-
