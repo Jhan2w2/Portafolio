@@ -906,7 +906,7 @@ async function aplicarSesion(session) {
     actualizarInterfazPorRol();
 }
 
-// Se ejecuta al cargar (sesión guardada), al iniciar/cerrar sesión y al volver de Google/GitHub/Facebook
+// Se ejecuta al cargar (sesión guardada), al iniciar/cerrar sesión y 
 clienteSupabase.auth.onAuthStateChange((evento, session) => {
     // setTimeout evita bloqueos al llamar a Supabase desde dentro del callback
     setTimeout(() => aplicarSesion(session), 0);
@@ -920,15 +920,27 @@ function mensajeAuth(error) {
     return mensajeError(error);
 }
 
+// Credenciales que escribes en el formulario (usuario: admin / contraseña: 123).
+// Supabase exige un correo y una contraseña de 6+ caracteres, así que por detrás se usa
+// esta cuenta real (créala en Supabase → Authentication → Users). Ver instrucciones.
+const ADMIN_USUARIO = 'admin';
+const ADMIN_CLAVE = '123';
+const ADMIN_EMAIL_SUPABASE = 'admin@portafolio.com';
+const ADMIN_CLAVE_SUPABASE = 'upla-admin-123';
+
 async function procesarAuth() {
-    const userEmail = document.getElementById("username").value.trim().toLowerCase();
+    const usuario = document.getElementById("username").value.trim().toLowerCase();
     const pass = document.getElementById("password").value;
     const errorMsg = document.getElementById("login-error");
     const btnText = document.getElementById("btn-auth-text");
     const btn = document.getElementById("btn-login-submit");
 
-    if (!userEmail || !pass) {
-        mostrarMensajeUI(errorMsg, "Ingresa tu correo y tu contraseña.", "error");
+    if (!usuario || !pass) {
+        mostrarMensajeUI(errorMsg, "Ingresa tu usuario y tu contraseña.", "error");
+        return;
+    }
+    if (usuario !== ADMIN_USUARIO || pass !== ADMIN_CLAVE) {
+        mostrarMensajeUI(errorMsg, "Usuario o contraseña incorrectos.", "error");
         return;
     }
 
@@ -937,44 +949,28 @@ async function procesarAuth() {
     btn.disabled = true;
     errorMsg.style.display = "none";
 
-    const { data, error } = await clienteSupabase.auth.signInWithPassword({ email: userEmail, password: pass });
+    const { data, error } = await clienteSupabase.auth.signInWithPassword({
+        email: ADMIN_EMAIL_SUPABASE,
+        password: ADMIN_CLAVE_SUPABASE
+    });
 
     btnText.innerText = textoOriginal;
     btn.disabled = false;
 
     if (error) {
-        mostrarMensajeUI(errorMsg, mensajeAuth(error), "error");
+        const m = (error.message || '');
+        if (/invalid login credentials|email not confirmed/i.test(m)) {
+            mostrarMensajeUI(errorMsg, "Falta crear el usuario " + ADMIN_EMAIL_SUPABASE + " en Supabase (Authentication → Users → Add user, con Auto Confirm).", "error");
+        } else {
+            mostrarMensajeUI(errorMsg, mensajeAuth(error), "error");
+        }
         return;
     }
 
     await aplicarSesion(data.session);
     cerrarLoginModal();
     if (esAdmin) showToast("¡Bienvenido Administrador!", "success");
-    else showToast("Sesión iniciada, pero esta cuenta no tiene permisos de administrador.", "info");
-}
-
-async function iniciarSesionOAuth(provider) {
-    const nombres = { google: 'Google', github: 'GitHub', facebook: 'Facebook' };
-    const errorMsg = document.getElementById("login-error");
-    errorMsg.style.display = "none";
-
-    // Comprobación REAL de que el proveedor esté activado en el panel de Supabase
-    try {
-        const r = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseAnonKey } });
-        if (r.ok) {
-            const cfg = await r.json();
-            if (cfg.external && cfg.external[provider] !== true) {
-                mostrarMensajeUI(errorMsg, `El inicio con ${nombres[provider]} aún no está habilitado en Supabase (Authentication → Sign In / Providers).`, "error");
-                return;
-            }
-        }
-    } catch (e) { /* si no se puede comprobar, se intenta igualmente */ }
-
-    const { error } = await clienteSupabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: window.location.origin + window.location.pathname }
-    });
-    if (error) mostrarMensajeUI(errorMsg, mensajeAuth(error), "error");
+    else showToast("Sesión iniciada, pero falta registrar " + ADMIN_EMAIL_SUPABASE + " en la tabla admin_emails (ejecuta el SQL).", "info");
 }
 
 async function cerrarSesion() {
@@ -1047,7 +1043,7 @@ function actualizarPerfilUI() {
 // =======================================================
 // 6. NAVEGACIÓN LATERAL (APLICACIÓN DE UNA SOLA PÁGINA)
 // =======================================================
-const VISTAS = { 'inicio': 'Inicio', 'sobre-mi': 'Sobre mí', 'habilidades': 'Habilidades', 'proyectos': 'Proyectos' };
+const VISTAS = { 'inicio': 'Inicio', 'sobre-mi': 'Sobre mí', 'habilidades': 'Habilidades', 'proyectos': 'Proyectos', 'entretenimiento': 'Entretenimiento' };
 
 function mostrarSeccion(id, opciones) {
     opciones = opciones || {};
@@ -1062,6 +1058,7 @@ function mostrarSeccion(id, opciones) {
     if (t) t.textContent = VISTAS[id];
     const main = document.getElementById('main');
     if (main) main.scrollTo({ top: 0 });
+    if (id === 'entretenimiento') BM.activar(); else BM.pausarAlSalir();
     if (!opciones.sinHash) { try { history.replaceState(null, '', '#' + id); } catch (e) { /* file:// */ } }
     cerrarSidebarMovil();
 }
@@ -1856,5 +1853,562 @@ async function ejecutarEnvio() {
       reproducir(900, 'triangle');
     }
   }, true);
+})();
+
+// =======================================================
+// 7. ENTRETENIMIENTO: MINI BOMBERMAN (estilo Bombermaan)
+// =======================================================
+const BM = (function () {
+    const T = 36, COLS = 15, ROWS = 13;           // tamaño de casilla y mapa clásico 15x13
+    const W = COLS * T, H = ROWS * T;
+    const TIEMPO_RONDA = 180;                      // 3:00
+    const BOMBA_MS = 2.2, FLAMA_MS = 0.55;
+    const COLORES = [
+        { id: 'blanco', casco: '#f4f4f4', luz: '#ffffff' },
+        { id: 'rojo',   casco: '#e23a2e', luz: '#ff7a6b' },
+        { id: 'verde',  casco: '#3fae3a', luz: '#8be07f' },
+        { id: 'azul',   casco: '#3a74e8', luz: '#8fb4ff' }
+    ];
+    const SPAWNS = [[1, 1], [COLS - 2, 1], [1, ROWS - 2], [COLS - 2, ROWS - 2]];
+    const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+    let canvas, ctx, iniciado = false, rafId = 0, ultimo = 0;
+    let estado = 'listo';                          // listo | jugando | pausa | fin
+    let mapa, bombas, flamas, items, jugadores, tiempo, finTimer, mensajeFin;
+    const victorias = [0, 0, 0, 0];
+    const teclas = {};
+
+    // ---------- utilidades ----------
+    const tx = v => Math.floor(v / T);
+    const centro = t => (t + 0.5) * T;
+    const dentro = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS;
+    const bombaEn = (c, r) => bombas.find(b => b.c === c && b.r === r);
+    const flamaEn = (c, r) => flamas.some(f => f.c === c && f.r === r);
+
+    // ---------- mapa ----------
+    function crearMapa() {
+        mapa = [];
+        for (let r = 0; r < ROWS; r++) {
+            mapa[r] = [];
+            for (let c = 0; c < COLS; c++) {
+                const borde = r === 0 || c === 0 || r === ROWS - 1 || c === COLS - 1;
+                const pilar = r % 2 === 0 && c % 2 === 0;
+                mapa[r][c] = (borde || pilar) ? 1 : (Math.random() < 0.78 ? 2 : 0);
+            }
+        }
+        // zonas de salida libres en las 4 esquinas (forma de L)
+        SPAWNS.forEach(([c, r]) => {
+            const sx = c === 1 ? 1 : -1, sy = r === 1 ? 1 : -1;
+            [[0, 0], [sx, 0], [2 * sx, 0], [0, sy], [0, 2 * sy]].forEach(([dx, dy]) => {
+                const cc = c + dx, rr = r + dy;
+                if (dentro(cc, rr) && mapa[rr][cc] === 2) mapa[rr][cc] = 0;
+            });
+        });
+    }
+
+    function nuevaRonda() {
+        crearMapa();
+        bombas = []; flamas = []; items = [];
+        tiempo = TIEMPO_RONDA; finTimer = 0; mensajeFin = '';
+        jugadores = COLORES.map((col, i) => ({
+            i, col, humano: i === 0, vivo: true,
+            x: centro(SPAWNS[i][0]), y: centro(SPAWNS[i][1]),
+            dir: 2, vel: 105, rango: 2, maxBombas: 1, caminando: 0, muerte: 0,
+            // IA
+            meta: null, piensa: 0
+        }));
+        actualizarHUD();
+    }
+
+    // ---------- colisiones (jugador humano) ----------
+    function bloqueado(c, r, p) {
+        if (!dentro(c, r)) return true;
+        const t = mapa[r][c];
+        if (t === 1 || t === 2) return true;
+        const b = bombaEn(c, r);
+        if (b && !(b.pasan && b.pasan.has(p.i))) return true;
+        return false;
+    }
+    function choca(x, y, p) {
+        const h = 12;
+        const c0 = tx(x - h), c1 = tx(x + h), r0 = tx(y - h), r1 = tx(y + h);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (bloqueado(c, r, p)) return true;
+        return false;
+    }
+    function mover(p, dx, dy) {
+        if (dx === 0 && dy === 0) return;
+        if (!choca(p.x + dx, p.y + dy, p)) { p.x += dx; p.y += dy; return; }
+        // ayuda en esquinas: deslizarse hacia el centro del pasillo
+        const asiste = 15;
+        if (dx !== 0) {
+            const d = centro(tx(p.y)) - p.y;
+            if (Math.abs(d) > 0.01 && Math.abs(d) < asiste) {
+                const s = Math.sign(d) * Math.min(Math.abs(d), Math.abs(dx));
+                if (!choca(p.x, p.y + s, p)) p.y += s;
+            }
+        } else {
+            const d = centro(tx(p.x)) - p.x;
+            if (Math.abs(d) > 0.01 && Math.abs(d) < asiste) {
+                const s = Math.sign(d) * Math.min(Math.abs(d), Math.abs(dy));
+                if (!choca(p.x + s, p.y, p)) p.x += s;
+            }
+        }
+    }
+
+    // ---------- bombas y explosiones ----------
+    function ponerBomba(p) {
+        if (!p.vivo) return false;
+        const c = tx(p.x), r = tx(p.y);
+        if (bombaEn(c, r) || mapa[r][c] !== 0) return false;
+        if (bombas.filter(b => b.dueno === p.i).length >= p.maxBombas) return false;
+        const pasan = new Set();
+        jugadores.forEach(q => { if (q.vivo && tx(q.x) === c && tx(q.y) === r) pasan.add(q.i); });
+        bombas.push({ c, r, t: BOMBA_MS, dueno: p.i, rango: p.rango, pasan });
+        return true;
+    }
+
+    function celdasDeExplosion(b) {
+        const out = [{ c: b.c, r: b.r }];
+        DIRS.forEach(([dx, dy]) => {
+            for (let k = 1; k <= b.rango; k++) {
+                const c = b.c + dx * k, r = b.r + dy * k;
+                if (!dentro(c, r) || mapa[r][c] === 1) break;
+                out.push({ c, r });
+                if (mapa[r][c] === 2) break;      // el ladrillo frena la llama
+            }
+        });
+        return out;
+    }
+
+    function explotar(b) {
+        const idx = bombas.indexOf(b);
+        if (idx < 0) return;
+        bombas.splice(idx, 1);
+        celdasDeExplosion(b).forEach(({ c, r }) => {
+            if (mapa[r][c] === 2) {
+                mapa[r][c] = 0;
+                if (Math.random() < 0.32) {
+                    const tipos = ['bomba', 'fuego', 'veloz'];
+                    items.push({ c, r, tipo: tipos[Math.floor(Math.random() * tipos.length)] });
+                }
+            } else {
+                const k = items.findIndex(it => it.c === c && it.r === r);
+                if (k >= 0) items.splice(k, 1);
+            }
+            flamas.push({ c, r, t: FLAMA_MS });
+            const otra = bombaEn(c, r);
+            if (otra) otra.t = 0;                  // reacción en cadena
+        });
+    }
+
+    // ---------- IA ----------
+    function zonaPeligro() {
+        const s = new Set();
+        bombas.forEach(b => celdasDeExplosion(b).forEach(({ c, r }) => s.add(c + ',' + r)));
+        flamas.forEach(f => s.add(f.c + ',' + f.r));
+        return s;
+    }
+    function libreIA(c, r, desde) {
+        if (!dentro(c, r)) return false;
+        if (mapa[r][c] !== 0) return false;
+        if (flamaEn(c, r)) return false;
+        const b = bombaEn(c, r);
+        if (b && !(desde && desde.c === c && desde.r === r)) return false;
+        return true;
+    }
+    // BFS: devuelve camino (lista de casillas) hasta la primera casilla que cumple `meta`
+    function bfs(inicio, meta, peligro, evitarPeligro, maxLen) {
+        const key = (c, r) => c + ',' + r;
+        const prev = new Map([[key(inicio.c, inicio.r), null]]);
+        let cola = [{ c: inicio.c, r: inicio.r, d: 0 }];
+        while (cola.length) {
+            const nodo = cola.shift();
+            if ((nodo.c !== inicio.c || nodo.r !== inicio.r) && meta(nodo.c, nodo.r)) {
+                const camino = []; let k = key(nodo.c, nodo.r);
+                while (prev.get(k)) { const q = prev.get(k); camino.unshift({ c: +k.split(',')[0], r: +k.split(',')[1] }); k = key(q.c, q.r); }
+                return camino;
+            }
+            if (nodo.d >= maxLen) continue;
+            for (const [dx, dy] of DIRS) {
+                const c = nodo.c + dx, r = nodo.r + dy, k = key(c, r);
+                if (prev.has(k) || !libreIA(c, r, inicio)) continue;
+                if (evitarPeligro && peligro.has(k)) continue;
+                prev.set(k, nodo);
+                cola.push({ c, r, d: nodo.d + 1 });
+            }
+        }
+        return null;
+    }
+
+    function puedeEscapar(p, c, r) {
+        // ¿si pongo una bomba aquí hay una casilla segura a pocos pasos?
+        const falsa = { c, r, rango: p.rango, t: BOMBA_MS, dueno: p.i };
+        bombas.push(falsa);
+        const peligro = zonaPeligro();
+        const camino = bfs({ c, r }, (cc, rr) => !peligro.has(cc + ',' + rr), peligro, false, 7);
+        bombas.pop();
+        return !!camino;
+    }
+
+    function pensarIA(p) {
+        const c = tx(p.x), r = tx(p.y);
+        const peligro = zonaPeligro();
+        const enPeligro = peligro.has(c + ',' + r);
+
+        // 1) huir
+        if (enPeligro) {
+            const cam = bfs({ c, r }, (cc, rr) => !peligro.has(cc + ',' + rr), peligro, false, 8);
+            if (cam && cam.length) { p.meta = cam[0]; return; }
+        }
+        // 2) poner bomba si conviene
+        if (!enPeligro && bombas.filter(b => b.dueno === p.i).length < p.maxBombas && !bombaEn(c, r)) {
+            let conviene = false;
+            for (const [dx, dy] of DIRS) {
+                for (let k = 1; k <= p.rango; k++) {
+                    const cc = c + dx * k, rr = r + dy * k;
+                    if (!dentro(cc, rr) || mapa[rr][cc] === 1) break;
+                    if (mapa[rr][cc] === 2 && Math.random() < 0.9) { conviene = true; break; }
+                    if (jugadores.some(q => q.vivo && q !== p && tx(q.x) === cc && tx(q.y) === rr)) { conviene = true; break; }
+                    if (mapa[rr][cc] === 2) break;
+                }
+                if (conviene) break;
+            }
+            if (conviene && puedeEscapar(p, c, r)) { ponerBomba(p); return; }
+        }
+        // 3) ir hacia un objeto, un ladrillo o un rival
+        const esItem = (cc, rr) => items.some(it => it.c === cc && it.r === rr);
+        let cam = bfs({ c, r }, esItem, peligro, true, 8);
+        if (!cam) {
+            const objetivos = jugadores.filter(q => q.vivo && q !== p);
+            const humano = objetivos.length && Math.random() < 0.5;
+            const junto = (cc, rr) => DIRS.some(([dx, dy]) => {
+                const nc = cc + dx, nr = rr + dy;
+                if (!dentro(nc, nr)) return false;
+                if (humano) return objetivos.some(q => tx(q.x) === nc && tx(q.y) === nr);
+                return mapa[nr][nc] === 2;
+            });
+            cam = bfs({ c, r }, junto, peligro, true, 30);
+        }
+        if (cam && cam.length) { p.meta = cam[0]; return; }
+        // 4) al azar
+        const opc = DIRS.map(([dx, dy]) => ({ c: c + dx, r: r + dy }))
+            .filter(q => libreIA(q.c, q.r, { c, r }) && !peligro.has(q.c + ',' + q.r));
+        if (opc.length) p.meta = opc[Math.floor(Math.random() * opc.length)];
+    }
+
+    function actualizarIA(p, dt) {
+        if (!p.meta) {
+            p.piensa -= dt;
+            if (p.piensa <= 0) { p.piensa = 0.12; pensarIA(p); }
+            return;
+        }
+        const mx = centro(p.meta.c), my = centro(p.meta.r);
+        const dx = mx - p.x, dy = my - p.y, dist = Math.hypot(dx, dy);
+        const paso = p.vel * 0.93 * dt;
+        if (dist > 0 && (Math.abs(dx) > Math.abs(dy))) p.dir = dx > 0 ? 1 : 3; else if (dist > 0) p.dir = dy > 0 ? 2 : 0;
+        if (dist <= paso) { p.x = mx; p.y = my; p.meta = null; p.piensa = 0; }
+        else {
+            // no entrar a una casilla que se volvió peligrosa/bloqueada
+            if (!libreIA(p.meta.c, p.meta.r, { c: tx(p.x), r: tx(p.y) })) { p.meta = null; return; }
+            p.x += dx / dist * paso; p.y += dy / dist * paso;
+        }
+        p.caminando += dt * 10;
+    }
+
+    // ---------- actualización ----------
+    function actualizar(dt) {
+        if (estado !== 'jugando') return;
+        tiempo -= dt;
+
+        // jugador humano
+        const h = jugadores[0];
+        if (h.vivo) {
+            let dx = 0, dy = 0;
+            if (teclas.ArrowLeft || teclas.a) { dx = -1; h.dir = 3; }
+            else if (teclas.ArrowRight || teclas.d) { dx = 1; h.dir = 1; }
+            else if (teclas.ArrowUp || teclas.w) { dy = -1; h.dir = 0; }
+            else if (teclas.ArrowDown || teclas.s) { dy = 1; h.dir = 2; }
+            if (dx || dy) { mover(h, dx * h.vel * dt, dy * h.vel * dt); h.caminando += dt * 10; }
+        }
+        jugadores.forEach(p => { if (!p.humano && p.vivo) actualizarIA(p, dt); });
+
+        // salir de la bomba recién puesta
+        bombas.forEach(b => {
+            b.t -= dt;
+            if (b.pasan) b.pasan.forEach(i => {
+                const q = jugadores[i];
+                if (tx(q.x) !== b.c || tx(q.y) !== b.r) b.pasan.delete(i);
+            });
+        });
+        bombas.filter(b => b.t <= 0).forEach(explotar);
+        // las explosiones en cadena pueden dejar bombas con t<=0
+        for (let guard = 0; guard < 20 && bombas.some(b => b.t <= 0); guard++) bombas.filter(b => b.t <= 0).forEach(explotar);
+
+        flamas.forEach(f => f.t -= dt);
+        flamas = flamas.filter(f => f.t > 0);
+
+        // recoger objetos y morir
+        jugadores.forEach(p => {
+            if (!p.vivo) { p.muerte += dt; return; }
+            const c = tx(p.x), r = tx(p.y);
+            const k = items.findIndex(it => it.c === c && it.r === r);
+            if (k >= 0) {
+                const it = items.splice(k, 1)[0];
+                if (it.tipo === 'bomba') p.maxBombas = Math.min(6, p.maxBombas + 1);
+                if (it.tipo === 'fuego') p.rango = Math.min(8, p.rango + 1);
+                if (it.tipo === 'veloz') p.vel = Math.min(175, p.vel + 14);
+            }
+            if (flamaEn(c, r)) { p.vivo = false; p.muerte = 0; p.meta = null; }
+        });
+
+        // ¿terminó la ronda?
+        const vivos = jugadores.filter(p => p.vivo);
+        if (!finTimer && (!jugadores[0].vivo || vivos.length <= 1 || tiempo <= 0)) {
+            finTimer = 1.3;
+            if (tiempo <= 0 && vivos.length > 1) { mensajeFin = 'empate'; }
+            else if (vivos.length === 1) { mensajeFin = vivos[0].humano ? 'gana' : 'pierde'; victorias[vivos[0].i]++; }
+            else if (vivos.length === 0) mensajeFin = 'empate';
+            else mensajeFin = 'pierde';
+        }
+        if (finTimer) {
+            finTimer -= dt;
+            if (finTimer <= 0) terminar();
+        }
+        actualizarHUD();
+    }
+
+    // ---------- dibujo ----------
+    function dibujarSuelo(c, r) {
+        const x = c * T, y = r * T;
+        ctx.fillStyle = (c + r) % 2 ? '#3f9230' : '#459a35';
+        ctx.fillRect(x, y, T, T);
+        ctx.fillStyle = 'rgba(0,0,0,.06)';
+        ctx.fillRect(x + 4, y + 22, 3, 3); ctx.fillRect(x + 22, y + 8, 3, 3);
+        // sombra de muros (arriba e izquierda)
+        const up = r > 0 && (mapa[r - 1][c] === 1 || mapa[r - 1][c] === 2);
+        const lf = c > 0 && (mapa[r][c - 1] === 1 || mapa[r][c - 1] === 2);
+        ctx.fillStyle = 'rgba(0,40,0,.28)';
+        if (up) ctx.fillRect(x, y, T, 9);
+        if (lf) ctx.fillRect(x, y, 9, T);
+    }
+    function dibujarSolido(c, r) {
+        const x = c * T, y = r * T;
+        ctx.fillStyle = '#8c8c8c'; ctx.fillRect(x, y, T, T);
+        ctx.fillStyle = '#c4c4c4'; ctx.fillRect(x, y, T, 3); ctx.fillRect(x, y, 3, T);
+        ctx.fillStyle = '#5a5a5a'; ctx.fillRect(x, y + T - 3, T, 3); ctx.fillRect(x + T - 3, y, 3, T);
+        ctx.fillStyle = '#a2a2a2'; ctx.fillRect(x + 6, y + 6, T - 12, T - 12);
+        ctx.fillStyle = '#7a7a7a'; ctx.fillRect(x + 6, y + T - 9, T - 12, 3); ctx.fillRect(x + T - 9, y + 6, 3, T - 12);
+    }
+    function dibujarLadrillo(c, r) {
+        const x = c * T, y = r * T;
+        ctx.fillStyle = '#4e4e4e'; ctx.fillRect(x, y, T, T);       // mortero
+        const filas = 4, alto = T / filas;
+        for (let f = 0; f < filas; f++) {
+            const off = f % 2 ? 9 : 0;
+            for (let k = -1; k < 3; k++) {
+                const bx = x + off + k * 18, by = y + f * alto;
+                const x0 = Math.max(bx + 1, x), x1 = Math.min(bx + 17, x + T);
+                if (x1 <= x0) continue;
+                ctx.fillStyle = (f + k) % 2 ? '#a8a8a8' : '#b9b9b9';
+                ctx.fillRect(x0, by + 1, x1 - x0, alto - 2);
+                ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x0, by + 1, x1 - x0, 1);
+                ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x0, by + alto - 2, x1 - x0, 1);
+            }
+        }
+    }
+    function dibujarBomba(b) {
+        const cx = centro(b.c), cy = centro(b.r) + 2;
+        const pulso = 1 + Math.sin((BOMBA_MS - b.t) * 12) * 0.09;
+        const rad = 12 * pulso;
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx, cy + 11, 11, 4, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#10143a'; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 7); ctx.fill();
+        ctx.fillStyle = '#25308a'; ctx.beginPath(); ctx.arc(cx - 2, cy - 2, rad - 3, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(cx - 7, cy - 7, 4, 3);
+        ctx.strokeStyle = '#6b4a1e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 5, cy - 9); ctx.lineTo(cx + 9, cy - 15); ctx.stroke();
+        ctx.fillStyle = Math.floor(b.t * 10) % 2 ? '#ffe14d' : '#ff7a1a';
+        ctx.fillRect(cx + 8, cy - 19, 5, 5);
+    }
+    function dibujarFlama(f) {
+        const x = f.c * T, y = f.r * T, k = Math.min(1, f.t / FLAMA_MS);
+        const m = 2 + (1 - k) * 4;
+        ctx.fillStyle = '#d6330f'; ctx.fillRect(x + m, y + m, T - 2 * m, T - 2 * m);
+        ctx.fillStyle = '#ff8a1c'; ctx.fillRect(x + m + 3, y + m + 3, T - 2 * m - 6, T - 2 * m - 6);
+        ctx.fillStyle = '#ffe94d'; ctx.fillRect(x + m + 8, y + m + 8, T - 2 * m - 16, T - 2 * m - 16);
+    }
+    function dibujarItem(it) {
+        const x = it.c * T + 4, y = it.r * T + 4, s = T - 8;
+        const fondo = { bomba: '#5b3aa8', fuego: '#b3321d', veloz: '#1f6fb5' }[it.tipo];
+        ctx.fillStyle = '#111'; ctx.fillRect(x - 1, y - 1, s + 2, s + 2);
+        ctx.fillStyle = fondo; ctx.fillRect(x, y, s, s);
+        ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x, y, s, 3);
+        const cx = x + s / 2, cy = y + s / 2;
+        if (it.tipo === 'bomba') {
+            ctx.fillStyle = '#0b0d22'; ctx.beginPath(); ctx.arc(cx, cy + 1, 7, 0, 7); ctx.fill();
+            ctx.fillStyle = '#ffe14d'; ctx.fillRect(cx + 3, cy - 9, 3, 3);
+        } else if (it.tipo === 'fuego') {
+            ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.moveTo(cx, cy - 9); ctx.lineTo(cx + 7, cy + 7); ctx.lineTo(cx - 7, cy + 7); ctx.fill();
+            ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.moveTo(cx, cy - 2); ctx.lineTo(cx + 3, cy + 7); ctx.lineTo(cx - 3, cy + 7); ctx.fill();
+        } else {
+            ctx.fillStyle = '#e8f3ff';
+            ctx.beginPath(); ctx.moveTo(cx + 2, cy - 9); ctx.lineTo(cx - 5, cy + 1); ctx.lineTo(cx, cy + 1); ctx.lineTo(cx - 2, cy + 9); ctx.lineTo(cx + 6, cy - 2); ctx.lineTo(cx + 1, cy - 2); ctx.fill();
+        }
+    }
+    function dibujarBomber(p) {
+        if (!p.vivo && p.muerte > 0.9) return;
+        const t = p.vivo ? 1 : Math.max(0, 1 - p.muerte / 0.9);
+        if (!p.vivo && Math.floor(p.muerte * 14) % 2) return;       // parpadeo al morir
+        const cx = p.x, base = p.y + 14;
+        const paso = Math.sin(p.caminando) * 2.5;
+        ctx.save();
+        ctx.translate(cx, base); ctx.scale(t, t); ctx.translate(-cx, -base);
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(cx, base, 11, 4, 0, 0, 7); ctx.fill();
+        // pies
+        ctx.fillStyle = '#1c2a6b';
+        ctx.fillRect(cx - 9, base - 5 + (paso > 0 ? -1 : 1), 8, 6);
+        ctx.fillRect(cx + 1, base - 5 + (paso > 0 ? 1 : -1), 8, 6);
+        // cuerpo
+        ctx.fillStyle = '#111'; ctx.fillRect(cx - 9, base - 17, 18, 13);
+        ctx.fillStyle = '#2d57d8'; ctx.fillRect(cx - 8, base - 16, 16, 11);
+        ctx.fillStyle = '#6f93ff'; ctx.fillRect(cx - 8, base - 16, 16, 3);
+        // manos
+        ctx.fillStyle = '#ffe1c0'; ctx.fillRect(cx - 12, base - 15 + paso * .4, 4, 5); ctx.fillRect(cx + 8, base - 15 - paso * .4, 4, 5);
+        // casco
+        const col = p.col;
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx, base - 25, 13, 0, 7); ctx.fill();
+        ctx.fillStyle = col.casco; ctx.beginPath(); ctx.arc(cx, base - 25, 11.5, 0, 7); ctx.fill();
+        ctx.fillStyle = col.luz; ctx.beginPath(); ctx.arc(cx - 4, base - 30, 4, 0, 7); ctx.fill();
+        // cara (se oculta mirando hacia arriba)
+        if (p.dir !== 0) {
+            const ox = p.dir === 1 ? 2 : p.dir === 3 ? -2 : 0;
+            ctx.fillStyle = '#111'; ctx.fillRect(cx - 8 + ox, base - 29, 16, 11);
+            ctx.fillStyle = '#ffe1c0'; ctx.fillRect(cx - 7 + ox, base - 28, 14, 9);
+            ctx.fillStyle = '#111';
+            const ex = p.dir === 2 ? 0 : (p.dir === 1 ? 2 : -2);
+            ctx.fillRect(cx - 4 + ox + ex, base - 27, 2, 5); ctx.fillRect(cx + 2 + ox + ex, base - 27, 2, 5);
+        }
+        // antena
+        ctx.fillStyle = '#111'; ctx.fillRect(cx - 1, base - 41, 2, 5);
+        ctx.fillStyle = '#ff6fa8'; ctx.beginPath(); ctx.arc(cx, base - 43, 3.5, 0, 7); ctx.fill();
+        ctx.restore();
+    }
+
+    function dibujar() {
+        if (!ctx) return;
+        ctx.imageSmoothingEnabled = false;
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+            const t = mapa[r][c];
+            if (t === 1) dibujarSolido(c, r);
+            else { dibujarSuelo(c, r); if (t === 2) dibujarLadrillo(c, r); }
+        }
+        items.forEach(dibujarItem);
+        bombas.forEach(dibujarBomba);
+        flamas.forEach(dibujarFlama);
+        jugadores.slice().sort((a, b) => a.y - b.y).forEach(dibujarBomber);
+    }
+
+    // ---------- HUD / overlays ----------
+    function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+    function actualizarHUD() {
+        const t = document.getElementById('bm-tiempo');
+        if (t) t.textContent = fmt(tiempo);
+        COLORES.forEach((c, i) => {
+            const el = document.getElementById('bm-score-' + i);
+            if (el) { el.textContent = victorias[i]; el.parentElement.classList.toggle('muerto', jugadores && !jugadores[i].vivo); }
+        });
+    }
+    function mostrarOverlay(titulo, texto, boton) {
+        const o = document.getElementById('bm-overlay');
+        if (!o) return;
+        o.querySelector('h3').textContent = titulo;
+        o.querySelector('p').textContent = texto;
+        o.querySelector('button').innerHTML = boton;
+        o.classList.add('show');
+    }
+    function ocultarOverlay() { const o = document.getElementById('bm-overlay'); if (o) o.classList.remove('show'); }
+
+    function terminar() {
+        estado = 'fin';
+        if (mensajeFin === 'gana') mostrarOverlay('¡Ganaste!', 'Eres el último Bomberman en pie. 🏆', '<i class="fa-solid fa-rotate-right"></i> Jugar otra vez');
+        else if (mensajeFin === 'pierde') mostrarOverlay('Perdiste', 'Te alcanzó una explosión. ¡Inténtalo de nuevo!', '<i class="fa-solid fa-rotate-right"></i> Revancha');
+        else mostrarOverlay('Empate', 'Se acabó el tiempo.', '<i class="fa-solid fa-rotate-right"></i> Jugar otra vez');
+    }
+
+    // ---------- bucle ----------
+    function bucle(ts) {
+        rafId = requestAnimationFrame(bucle);
+        const dt = Math.min(0.05, (ts - ultimo) / 1000 || 0);
+        ultimo = ts;
+        const visible = document.getElementById('entretenimiento') && document.getElementById('entretenimiento').classList.contains('active');
+        if (!visible) { if (estado === 'jugando') pausar(true); return; }
+        actualizar(dt);
+        dibujar();
+    }
+
+    function iniciarPartida() {
+        nuevaRonda();
+        ocultarOverlay();
+        estado = 'jugando';
+        const cv = document.getElementById('bm-canvas'); if (cv) cv.focus({ preventScroll: true });
+    }
+    function pausar(auto) {
+        if (estado === 'jugando') { estado = 'pausa'; mostrarOverlay('Pausa', auto ? 'El juego se pausó al salir de la pestaña.' : 'Pulsa P o el botón para continuar.', '<i class="fa-solid fa-play"></i> Continuar'); }
+        else if (estado === 'pausa') { estado = 'jugando'; ocultarOverlay(); }
+    }
+    function accionOverlay() {
+        if (estado === 'pausa') pausar(); else iniciarPartida();
+    }
+
+    // ---------- entrada ----------
+    function normaliza(e) { const k = e.key; return k.length === 1 ? k.toLowerCase() : k; }
+    function activo() { const s = document.getElementById('entretenimiento'); return s && s.classList.contains('active'); }
+    function alPulsar(e) {
+        if (!activo()) return;
+        const k = normaliza(e);
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k) && estado !== 'listo' && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) e.preventDefault();
+        if (k === ' ' || k === 'x') {
+            if (estado === 'jugando' && !e.repeat) ponerBomba(jugadores[0]);
+            else if ((estado === 'listo' || estado === 'fin') && !e.repeat && !/BUTTON|INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) iniciarPartida();
+        }
+        if ((k === 'p' || k === 'Escape') && (estado === 'jugando' || estado === 'pausa')) pausar();
+        if (k === 'Enter' && (estado === 'listo' || estado === 'fin') && !/BUTTON|INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) iniciarPartida();
+        teclas[k] = true;
+    }
+    function alSoltar(e) { teclas[normaliza(e)] = false; }
+
+    function configurarTactil() {
+        const mapaBtn = { 'bm-up': 'ArrowUp', 'bm-down': 'ArrowDown', 'bm-left': 'ArrowLeft', 'bm-right': 'ArrowRight' };
+        Object.keys(mapaBtn).forEach(id => {
+            const b = document.getElementById(id); if (!b) return;
+            const on = ev => { ev.preventDefault(); teclas[mapaBtn[id]] = true; };
+            const off = ev => { ev.preventDefault(); teclas[mapaBtn[id]] = false; };
+            b.addEventListener('pointerdown', on);
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, off));
+        });
+        const bb = document.getElementById('bm-bomb');
+        if (bb) bb.addEventListener('pointerdown', ev => { ev.preventDefault(); if (estado === 'jugando') ponerBomba(jugadores[0]); });
+    }
+
+    // ---------- API pública ----------
+    function activar() {
+        if (!iniciado) {
+            canvas = document.getElementById('bm-canvas');
+            if (!canvas) return;
+            canvas.width = W; canvas.height = H;
+            ctx = canvas.getContext('2d');
+            nuevaRonda();
+            document.addEventListener('keydown', alPulsar);
+            document.addEventListener('keyup', alSoltar);
+            window.addEventListener('blur', () => { Object.keys(teclas).forEach(k => teclas[k] = false); });
+            configurarTactil();
+            mostrarOverlay('Bomberman', 'Destruye ladrillos, recoge mejoras y elimina a los 3 rivales.', '<i class="fa-solid fa-play"></i> Jugar');
+            iniciado = true;
+            ultimo = performance.now();
+            rafId = requestAnimationFrame(bucle);
+        }
+    }
+    function pausarAlSalir() { if (iniciado && estado === 'jugando') pausar(true); }
+
+    return { activar, pausarAlSalir, accionOverlay, pausar,
+             _debug: () => ({ estado, jugadores, bombas, flamas, mapa, items, tiempo }) };
 })();
 
