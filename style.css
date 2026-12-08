@@ -1,528 +1,891 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portafolio de Trabajos - Jhan Marco</title>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap');
 
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+/* ==========================================
+1. VARIABLES DE DISEÑO (TEMA OSCURO POR DEFECTO)
+========================================== */
+:root {
+    --bg: #01040d;
+    --text: #e6efff;
+    --muted: #8fa3c7;
+    --heading: #ffffff;
+    --accent: #2f7bff;
+    --accent-2: #38bdf8;
+    --accent-soft: rgba(47, 123, 255, 0.14);
+    --glow: rgba(56, 140, 255, 0.45);
+    --panel: rgba(9, 18, 40, 0.62);
+    --panel-solid: #0a1328;
+    --panel-2: rgba(255, 255, 255, 0.035);
+    --border: rgba(120, 165, 255, 0.14);
+    --border-strong: rgba(96, 165, 250, 0.4);
+    --thumb-bg: #050b18;
+    --side-bg: linear-gradient(180deg, rgba(5, 11, 28, 0.94) 0%, rgba(2, 6, 17, 0.97) 100%);
+    --input-bg: rgba(255, 255, 255, 0.045);
+    --shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.7);
+    --sidebar-w: 268px;
+    --radius: 18px;
+    --font-display: 'Sora', 'Inter', sans-serif;
+}
 
-    <!-- Enlace al archivo CSS externo -->
-    <link rel="stylesheet" href="style.css">
-</head>
+body.light-mode {
+    --bg: #eaf2ff;
+    --text: #1a2748;
+    --muted: #55658f;
+    --heading: #0b1a44;
+    --accent: #1d5cff;
+    --accent-2: #0ea5e9;
+    --accent-soft: rgba(29, 92, 255, 0.1);
+    --glow: rgba(37, 99, 235, 0.25);
+    --panel: rgba(255, 255, 255, 0.78);
+    --panel-solid: #ffffff;
+    --panel-2: rgba(15, 40, 100, 0.04);
+    --border: rgba(37, 99, 235, 0.16);
+    --border-strong: rgba(37, 99, 235, 0.45);
+    --thumb-bg: #e1ebfb;
+    --side-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(240, 246, 255, 0.97));
+    --input-bg: rgba(15, 40, 100, 0.05);
+    --shadow: 0 18px 40px -20px rgba(30, 64, 175, 0.35);
+}
 
-<body>
+/* ==========================================
+2. BASE Y FONDO (ligero: solo transform/opacity)
+========================================== */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 
-    <div id="toast-container"></div>
+body {
+    margin: 0; padding: 0;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    background-color: var(--bg);
+    overflow: hidden;
+    transition: background-color .5s ease, color .5s ease;
+}
+body.modal-open { overflow: hidden; }
 
-    <!-- ============ MODAL: INICIAR SESIÓN (Supabase Auth) ============ -->
-    <div id="login-overlay" class="overlay" onclick="cerrarLoginModal()">
-        <div id="particles-container"></div>
-        <div class="login-card" onclick="event.stopPropagation()">
-            <button class="close-login" onclick="cerrarLoginModal()" title="Cerrar" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+/* Resplandores azules en movimiento lento */
+body::before {
+    content: ''; position: fixed; inset: -25%; z-index: -3; pointer-events: none;
+    background:
+        radial-gradient(40% 35% at 18% 14%, rgba(47, 123, 255, 0.30), transparent 70%),
+        radial-gradient(38% 34% at 86% 10%, rgba(56, 189, 248, 0.20), transparent 70%),
+        radial-gradient(42% 38% at 80% 90%, rgba(37, 99, 235, 0.26), transparent 70%),
+        radial-gradient(36% 32% at 8% 88%, rgba(29, 78, 216, 0.24), transparent 70%);
+    animation: glowDrift 26s ease-in-out infinite alternate;
+    will-change: transform;
+}
+/* Campo de estrellas */
+body::after {
+    content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background-image:
+        radial-gradient(1.4px 1.4px at 12% 22%, rgba(255,255,255,.9), transparent 60%),
+        radial-gradient(1px 1px at 28% 68%, rgba(255,255,255,.7), transparent 60%),
+        radial-gradient(1.6px 1.6px at 46% 14%, rgba(190,220,255,.9), transparent 60%),
+        radial-gradient(1px 1px at 63% 52%, rgba(255,255,255,.6), transparent 60%),
+        radial-gradient(1.4px 1.4px at 78% 30%, rgba(255,255,255,.85), transparent 60%),
+        radial-gradient(1px 1px at 90% 74%, rgba(190,220,255,.8), transparent 60%),
+        radial-gradient(1.2px 1.2px at 36% 90%, rgba(255,255,255,.7), transparent 60%),
+        radial-gradient(1px 1px at 8% 56%, rgba(255,255,255,.6), transparent 60%),
+        radial-gradient(1.2px 1.2px at 94% 8%, rgba(255,255,255,.8), transparent 60%),
+        radial-gradient(1px 1px at 55% 78%, rgba(255,255,255,.55), transparent 60%);
+    animation: twinkle 7s ease-in-out infinite alternate;
+}
+@keyframes glowDrift { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(2%, 2%, 0) scale(1.06); } }
+@keyframes twinkle { from { opacity: .55; } to { opacity: 1; } }
 
-            <div class="login-form-side">
-                <div class="login-brand">
-                    <img src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="UPLA" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Logo_UPLA_-_Universidad_Peruana_Los_Andes.png/1200px-Logo_UPLA_-_Universidad_Peruana_Los_Andes.png'">
-                </div>
-                <h2 id="auth-title">Iniciar sesión</h2>
-                <p class="login-subtitle">Accede para administrar tus trabajos y archivos.</p>
+body.light-mode::before { opacity: .55; }
+body.light-mode::after { opacity: .0; animation: none; }
 
-                <label class="field-label" for="username">Correo electrónico</label>
-                <div class="input-group">
-                    <i class="fa-regular fa-envelope input-icon"></i>
-                    <input type="email" id="username" placeholder="tucorreo@ejemplo.com" autocomplete="email">
-                </div>
+.back-vid { position: fixed; right: 0; bottom: 0; z-index: -1; mix-blend-mode: overlay; min-width: 100%; min-height: 100%; object-fit: cover; opacity: .55; pointer-events: none; }
+body.light-mode .back-vid { opacity: .04; filter: invert(1); mix-blend-mode: multiply; }
 
-                <label class="field-label" for="password">Contraseña</label>
-                <div class="input-group">
-                    <i class="fa-solid fa-lock input-icon"></i>
-                    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
-                    <i class="fa-regular fa-eye-slash toggle-password" id="togglePassword" title="Mostrar u ocultar contraseña"></i>
-                </div>
+/* ==========================================
+3. ESTRUCTURA: BARRA LATERAL + ÁREA PRINCIPAL
+========================================== */
+.app { position: relative; width: 100%; height: 100vh; height: 100dvh; display: flex; }
 
-                <p id="login-error"></p>
+.sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-w);
+    display: flex; flex-direction: column;
+    background: var(--side-bg);
+    border-right: 1px solid var(--border);
+    box-shadow: 14px 0 50px -24px rgba(0, 0, 0, .8);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    z-index: 100;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+.sidebar::after { /* línea luminosa lateral */
+    content: ''; position: absolute; top: 8%; bottom: 8%; right: -1px; width: 1px;
+    background: linear-gradient(180deg, transparent, var(--accent-2), transparent); opacity: .55; pointer-events: none;
+}
 
-                <button class="login-btn" id="btn-login-submit" onclick="procesarAuth()">
-                    <span id="btn-auth-text">Iniciar sesión</span>
-                </button>
+.sb-logo { display: flex; justify-content: center; align-items: center; padding: 26px 22px 18px; text-decoration: none; }
+.sb-logo img { width: 100%; max-width: 190px; height: auto; object-fit: contain; transition: transform .4s ease; }
+.sb-logo:hover img { transform: scale(1.04); }
 
-                <div class="login-divider"><span>o continúa con</span></div>
+.sb-nav { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; flex: 1; overflow-y: auto; }
+.nav-item {
+    position: relative; display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 13px 16px; border: 1px solid transparent; border-radius: 14px; cursor: pointer;
+    background: transparent; color: var(--muted); font: 600 15px 'Inter', sans-serif; text-align: left;
+    transition: color .25s, background .25s, border-color .25s, transform .25s, box-shadow .25s;
+}
+.nav-item i { width: 22px; text-align: center; font-size: 17px; transition: transform .25s, color .25s; }
+.nav-item:hover { color: var(--heading); background: var(--panel-2); transform: translateX(3px); }
+.nav-item:hover i { transform: scale(1.12); color: var(--accent-2); }
+.nav-item.active {
+    color: #fff; border-color: var(--border-strong);
+    background: linear-gradient(135deg, rgba(47, 123, 255, .34), rgba(56, 189, 248, .12));
+    box-shadow: 0 0 22px -6px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+body.light-mode .nav-item.active { color: #0b2a78; background: linear-gradient(135deg, rgba(29, 92, 255, .16), rgba(14, 165, 233, .08)); }
+.nav-item.active i { color: var(--accent-2); }
+.nav-item.active::before { content: ''; position: absolute; left: -14px; top: 22%; bottom: 22%; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent-2); box-shadow: 0 0 12px var(--accent-2); }
 
-                <div class="social-row">
-                    <button class="social-btn" onclick="iniciarSesionOAuth('google')" title="Continuar con Google" aria-label="Google"><i class="fa-brands fa-google"></i></button>
-                    <button class="social-btn" onclick="iniciarSesionOAuth('github')" title="Continuar con GitHub" aria-label="GitHub"><i class="fa-brands fa-github"></i></button>
-                    <button class="social-btn" onclick="iniciarSesionOAuth('facebook')" title="Continuar con Facebook" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></button>
-                </div>
-            </div>
+/* ---- Perfil (abajo) ---- */
+.sb-profile { position: relative; padding: 12px 14px 16px; border-top: 1px solid var(--border); }
+.profile-btn {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; color: var(--text); text-align: left;
+    transition: background .25s, border-color .25s, transform .2s;
+}
+.profile-btn:hover { background: var(--accent-soft); border-color: var(--border-strong); }
+.profile-btn:active { transform: scale(.98); }
+.avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden;
+    background: linear-gradient(135deg, #2f7bff, #1e3a8a); color: #fff; font: 700 16px 'Sora', sans-serif;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, .35);
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.profile-info strong { font: 600 14px 'Inter', sans-serif; color: var(--heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-info small { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; display: inline-block; flex: none; }
+.profile-btn.online .status-dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+.profile-chev { font-size: 11px; color: var(--muted); transition: transform .3s; }
+.profile-btn[aria-expanded="true"] .profile-chev { transform: rotate(180deg); }
 
-            <div class="login-art-side">
-                <div class="login-art-text">
-                    <span class="art-eyebrow">Portafolio UPLA</span>
-                    <h3>Bienvenido</h3>
-                    <p>Inicia sesión para subir, modificar y organizar los trabajos de tus 16 semanas. Los visitantes solo pueden visualizarlos.</p>
-                </div>
-            </div>
-        </div>
-    </div>
+.profile-menu {
+    position: absolute; left: 14px; right: 14px; bottom: calc(100% - 6px);
+    background: var(--panel-solid); border: 1px solid var(--border-strong); border-radius: 16px; padding: 8px;
+    box-shadow: 0 -18px 40px -12px rgba(0, 0, 0, .7), 0 0 24px -8px var(--glow);
+    opacity: 0; transform: translateY(8px) scale(.97); transform-origin: bottom center; pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease; z-index: 5;
+}
+.profile-menu.open { opacity: 1; transform: none; pointer-events: auto; }
+.pm-email { padding: 8px 10px 10px; font-size: 12.5px; color: var(--muted); word-break: break-all; }
+.pm-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: none; background: transparent; color: var(--text); font: 500 14.5px 'Inter', sans-serif; border-radius: 10px; cursor: pointer; text-align: left; transition: background .2s, color .2s; }
+.pm-item i { width: 18px; text-align: center; color: var(--muted); }
+.pm-item:hover { background: var(--accent-soft); color: var(--heading); }
+.pm-item:hover i { color: var(--accent-2); }
+.pm-item.is-disabled { opacity: .45; }
+.pm-sep { height: 1px; background: var(--border); margin: 6px 4px; }
 
-    <!-- ============ MODAL: VISTA PREVIA ============ -->
-    <div id="preview-modal" class="overlay" onclick="cerrarPreviewModal()">
-        <div class="preview-card" onclick="event.stopPropagation()">
-            <div class="preview-header">
-                <h3 id="preview-title"><i class="fa-solid fa-file-lines"></i> Vista Previa del Documento</h3>
-                <div class="preview-tools">
-                    <button class="tool-btn" id="preview-download" onclick="descargarPreview()" title="Descargar"><i class="fa-solid fa-download"></i></button>
-                    <button class="tool-btn btn-fullscreen-modal" onclick="toggleFullScreenModal()" title="Pantalla completa"><i class="fa-solid fa-expand"></i></button>
-                    <button class="tool-btn close-preview" onclick="cerrarPreviewModal()" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-            </div>
-            <div id="preview-container"></div>
-        </div>
-    </div>
+.sb-backdrop { display: none; }
 
-    <!-- ============ MODAL: SUBIR ARCHIVOS ============ -->
-    <div id="upload-modal" class="overlay" onclick="cerrarUploadModal()">
-        <div class="modal-card" onclick="event.stopPropagation()">
-            <div class="modal-head">
-                <h3><i class="fa-solid fa-cloud-arrow-up"></i> <span id="upload-title">Subir archivos</span></h3>
-                <button class="tool-btn" onclick="cerrarUploadModal()" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="modal-body">
-                <label class="dropzone" id="dropzone" for="upload-input">
-                    <i class="fa-solid fa-folder-plus"></i>
-                    <strong>Arrastra tus archivos o haz clic para elegirlos</strong>
-                    <span>Imágenes, PDF, Word, PowerPoint, Excel, código (HTML, CSS, JS, PY, JAVA, SQL, TXT…), ZIP y más. Máx. 50 MB por archivo.</span>
-                </label>
-                <input type="file" id="upload-input" multiple hidden>
-                <div id="upload-list"></div>
-            </div>
-            <div class="modal-foot">
-                <button class="btn-ghost" onclick="cerrarUploadModal()">Cancelar</button>
-                <button class="btn-primary" id="upload-confirm" onclick="confirmarSubida()"><i class="fa-solid fa-upload"></i> Subir a Supabase</button>
-            </div>
-        </div>
-    </div>
+/* ---- Contenido ---- */
+.main { margin-left: var(--sidebar-w); flex: 1; min-width: 0; height: 100%; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; display: flex; flex-direction: column; }
+.main::-webkit-scrollbar { width: 8px; }
+.main::-webkit-scrollbar-thumb { background: rgba(120, 165, 255, .25); border-radius: 8px; }
 
-    <!-- ============ MODAL: MODIFICAR SEMANA ============ -->
-    <div id="edit-modal" class="overlay" onclick="cerrarEditModal()">
-        <div class="modal-card" onclick="event.stopPropagation()">
-            <div class="modal-head">
-                <h3><i class="fa-solid fa-pen"></i> <span id="edit-title">Modificar semana</span></h3>
-                <button class="tool-btn" onclick="cerrarEditModal()" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="modal-body">
-                <label class="field-label" for="edit-desc">Descripción</label>
-                <textarea id="edit-desc" rows="3" class="field-area" placeholder="Describe el trabajo de esta semana"></textarea>
-                <div id="edit-files"></div>
-            </div>
-            <div class="modal-foot">
-                <button class="btn-ghost" onclick="cerrarEditModal()">Cancelar</button>
-                <button class="btn-primary" id="edit-confirm" onclick="confirmarEdicion()"><i class="fa-solid fa-floppy-disk"></i> Guardar cambios</button>
-            </div>
-        </div>
-    </div>
+.topbar {
+    position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 14px; flex: none;
+    padding: 14px 28px; background: linear-gradient(180deg, rgba(1, 4, 13, .72), rgba(1, 4, 13, 0));
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+body.light-mode .topbar { background: linear-gradient(180deg, rgba(234, 242, 255, .85), rgba(234, 242, 255, 0)); }
+.topbar-title { flex: 1; font: 700 14px 'Sora', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.menu-toggle { display: none; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--heading); font-size: 18px; cursor: pointer; }
 
-    <!-- ============ MODAL: CONFIGURACIÓN ============ -->
-    <div id="settings-modal" class="overlay" onclick="cerrarModal('settings-modal')">
-        <div class="modal-card modal-sm" onclick="event.stopPropagation()">
-            <div class="modal-head">
-                <h3><i class="fa-solid fa-gear"></i> Configuración</h3>
-                <button class="tool-btn" onclick="cerrarModal('settings-modal')" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="modal-body">
-                <div class="setting-row">
-                    <div><strong>Tema</strong><small>Apariencia de toda la página</small></div>
-                    <div class="segmented" id="seg-theme">
-                        <button data-theme="dark" onclick="setTema('dark')"><i class="fa-solid fa-moon"></i> Oscuro</button>
-                        <button data-theme="light" onclick="setTema('light')"><i class="fa-solid fa-sun"></i> Claro</button>
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div><strong>Animaciones</strong><small>Fondos en movimiento y transiciones</small></div>
-                    <label class="switch"><input type="checkbox" id="pref-anim" onchange="setPref('pref_anim', this.checked)"><span></span></label>
-                </div>
-                <div class="setting-row">
-                    <div><strong>Sonidos de clic</strong><small>Efecto de sonido al pulsar botones</small></div>
-                    <label class="switch"><input type="checkbox" id="pref-sound" onchange="setPref('pref_sound', this.checked)"><span></span></label>
-                </div>
-            </div>
-        </div>
-    </div>
+.btn-login-top {
+    display: inline-flex; align-items: center; gap: 9px; padding: 10px 20px; border-radius: 999px; cursor: pointer;
+    font: 600 14px 'Inter', sans-serif; color: #fff; border: 1px solid var(--border-strong);
+    background: linear-gradient(135deg, rgba(47, 123, 255, .55), rgba(56, 189, 248, .22));
+    box-shadow: 0 0 20px -6px var(--glow); transition: transform .2s, box-shadow .25s, background .25s;
+}
+body.light-mode .btn-login-top { color: #0b2a78; }
+.btn-login-top:hover { transform: translateY(-2px); box-shadow: 0 0 30px -4px var(--glow); background: linear-gradient(135deg, #2f7bff, #38bdf8); color: #fff; }
+.btn-login-top:active { transform: scale(.96); }
 
-    <!-- ============ MODAL: AYUDA ============ -->
-    <div id="help-modal" class="overlay" onclick="cerrarModal('help-modal')">
-        <div class="modal-card" onclick="event.stopPropagation()">
-            <div class="modal-head">
-                <h3><i class="fa-solid fa-circle-question"></i> Ayuda</h3>
-                <button class="tool-btn" onclick="cerrarModal('help-modal')" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="modal-body help-body">
-                <h4><i class="fa-solid fa-compass"></i> Navegar</h4>
-                <p>Usa la barra lateral para cambiar entre <b>Inicio</b>, <b>Sobre mí</b>, <b>Habilidades</b> y <b>Proyectos</b>. El contenido cambia a la derecha sin recargar la página.</p>
+.views { flex: 1; width: 100%; }
+.view { display: none; padding: 0 28px 40px; }
+.view.active { display: block; animation: viewIn .55s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.view-wrap { max-width: 1180px; margin: 0 auto; }
 
-                <h4><i class="fa-solid fa-folder-open"></i> Ver los trabajos</h4>
-                <p>En <b>Proyectos</b> encontrarás las 16 semanas agrupadas en 4 unidades. Cada archivo tiene una tarjeta con su título y vista previa. Usa <b>Ver</b> para abrirlo, el icono de expandir para pantalla completa y el de descarga para guardarlo.</p>
+.stagger > * { animation: rise .6s cubic-bezier(.2, .8, .2, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: .06s; } .stagger > *:nth-child(2) { animation-delay: .13s; }
+.stagger > *:nth-child(3) { animation-delay: .2s; }  .stagger > *:nth-child(4) { animation-delay: .27s; }
+.stagger > *:nth-child(5) { animation-delay: .34s; } .stagger > *:nth-child(6) { animation-delay: .41s; }
+.stagger > *:nth-child(n+7) { animation-delay: .48s; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 
-                <h4><i class="fa-solid fa-robot"></i> Asistente (chatbot)</h4>
-                <p>El botón del robot, abajo a la derecha, abre a Botcito. Pregúntale por cualquier semana o tema del taller.</p>
+/* ==========================================
+4. TÍTULOS Y TEXTO GRADIENTE
+========================================== */
+.section-title { font-family: var(--font-display); font-size: clamp(26px, 4vw, 40px); font-weight: 800; color: var(--heading); text-align: center; margin: 24px 0 30px; letter-spacing: -.01em; }
+.gradient { background: linear-gradient(90deg, #38bdf8, #6ea8ff, #2563eb, #38bdf8); background-size: 200%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: animate-gradient 6s linear infinite; }
+@keyframes animate-gradient { to { background-position: 200%; } }
 
-                <h4><i class="fa-solid fa-user-shield"></i> Administrar (solo con sesión)</h4>
-                <p>Pulsa <b>Iniciar sesión</b> (arriba a la derecha) con la cuenta administradora. Entonces cada semana mostrará: <b>Subir</b> (uno o varios archivos, con título editable), <b>Guardar</b>, <b>Modificar</b> (descripción y títulos) y <b>Eliminar</b> (borra todo el contenido de esa semana). Cada tarjeta de archivo tiene además su propio botón para eliminarla individualmente.</p>
+/* ==========================================
+5. INICIO (HERO)
+========================================== */
+.hero { position: relative; min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 0 30px; }
+.hero-bg { position: absolute; inset: -80px -28px 0; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+.hero-bg video { width: 100%; height: 100%; object-fit: cover; opacity: .5; mix-blend-mode: screen; }
+body.light-mode .hero-bg video { opacity: .07; mix-blend-mode: multiply; filter: invert(1); }
+.hero-inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; max-width: 760px; }
 
-                <h4><i class="fa-solid fa-user"></i> Perfil</h4>
-                <p>Abajo a la izquierda ves tu estado de sesión. Desde ahí accedes a Configuración, Ayuda y Cerrar sesión. Sin sesión, la página es de solo lectura.</p>
-            </div>
-        </div>
-    </div>
+.hero-logo { width: min(440px, 72vw); height: auto; object-fit: contain; filter: drop-shadow(0 0 28px rgba(56, 189, 248, .45)); animation: floatLogo 6s ease-in-out infinite !important; margin-bottom: 18px; }
+@keyframes floatLogo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 
-    <!-- ===================== APLICACIÓN ===================== -->
-    <div class="app" id="main-portfolio">
-        <video class="back-vid" autoplay loop muted playsinline src="videos/galaxy.mp4" onerror="this.style.display='none'"></video>
+.hero-badge { display: inline-flex; align-items: center; gap: 9px; padding: 8px 18px; border-radius: 10px; font: 600 13px 'Inter', sans-serif; color: var(--heading); background: rgba(255, 255, 255, .05); border: 1px solid var(--border); backdrop-filter: blur(8px); margin: 6px 0 22px; }
+body.light-mode .hero-badge { background: rgba(255, 255, 255, .7); }
+.badge-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); animation: pulseDot 2s ease-in-out infinite; }
+@keyframes pulseDot { 50% { opacity: .35; transform: scale(.8); } }
 
-        <div class="sb-backdrop" id="sb-backdrop" onclick="cerrarSidebarMovil()"></div>
+.hero-inner h1 { font-family: var(--font-display); font-size: clamp(34px, 6vw, 62px); line-height: 1.08; font-weight: 800; letter-spacing: -.02em; color: var(--heading); margin: 0 0 18px; }
+.hero-inner p { max-width: 560px; line-height: 1.65; font-size: clamp(15px, 2vw, 17.5px); color: var(--muted); margin: 0 0 30px; }
 
-        <!-- ===== BARRA LATERAL ===== -->
-        <aside class="sidebar" id="sidebar">
-            <a class="sb-logo" href="#inicio" onclick="mostrarSeccion('inicio'); return false;" aria-label="Inicio">
-                <img src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="Logo UPLA" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Logo_UPLA_-_Universidad_Peruana_Los_Andes.png/1200px-Logo_UPLA_-_Universidad_Peruana_Los_Andes.png'">
-            </a>
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.btn-pill { display: inline-flex; align-items: center; gap: 10px; padding: 15px 30px; border-radius: 999px; border: none; cursor: pointer; font: 700 15px 'Inter', sans-serif; transition: transform .2s, box-shadow .3s, background .3s; }
+.btn-pill.primary { color: #fff; background: linear-gradient(135deg, #2f7bff, #38bdf8); box-shadow: 0 10px 34px -8px var(--glow); }
+.btn-pill.primary:hover { transform: translateY(-3px); box-shadow: 0 16px 44px -6px rgba(56, 160, 255, .7); }
+.btn-pill.light { color: #0b1a44; background: #fff; }
+.btn-pill.light:hover { transform: translateY(-3px); box-shadow: 0 12px 30px -8px rgba(255, 255, 255, .45); }
+body.light-mode .btn-pill.light { background: #0b1a44; color: #fff; }
+.btn-pill:active { transform: scale(.96); }
 
-            <nav class="sb-nav">
-                <button class="nav-item active" data-view="inicio"><i class="fa-solid fa-house"></i><span>Inicio</span></button>
-                <button class="nav-item" data-view="sobre-mi"><i class="fa-solid fa-user"></i><span>Sobre mí</span></button>
-                <button class="nav-item" data-view="habilidades"><i class="fa-solid fa-brain"></i><span>Habilidades</span></button>
-                <button class="nav-item" data-view="proyectos"><i class="fa-solid fa-briefcase"></i><span>Proyectos</span></button>
-            </nav>
+/* ==========================================
+6. SOBRE MÍ
+========================================== */
+.info-section { display: flex; flex-direction: column; align-items: center; }
+.foto-perfil-mini { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; margin: 0 0 32px; border: 3px solid var(--accent-2); box-shadow: 0 0 34px var(--glow); }
+.info-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; width: 100%; }
 
-            <div class="sb-profile">
-                <div class="profile-menu" id="profile-menu" role="menu">
-                    <div class="pm-email" id="pm-email">Sin sesión iniciada</div>
-                    <button class="pm-item" onclick="abrirConfiguracion()" role="menuitem"><i class="fa-solid fa-gear"></i> Configuración</button>
-                    <button class="pm-item" onclick="abrirAyuda()" role="menuitem"><i class="fa-regular fa-circle-question"></i> Ayuda</button>
-                    <div class="pm-sep"></div>
-                    <button class="pm-item" id="pm-logout" onclick="cerrarSesion()" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión</button>
-                </div>
-                <button class="profile-btn" id="profile-btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="avatar" id="profile-avatar"><i class="fa-solid fa-user"></i></span>
-                    <span class="profile-info">
-                        <strong id="profile-name">Visitante</strong>
-                        <small id="profile-status"><i class="status-dot"></i> Sin sesión</small>
-                    </span>
-                    <i class="fa-solid fa-chevron-up profile-chev"></i>
-                </button>
-            </div>
-        </aside>
+.card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; min-height: 280px; padding: 28px; overflow: hidden; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); transition: transform .35s, border-color .35s, box-shadow .35s; }
+.card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .32; filter: saturate(.8); transition: opacity .5s, transform .6s; }
+.card::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, transparent 20%, var(--panel-solid) 100%); opacity: .9; }
+.card h1, .card p { position: relative; z-index: 2; margin: 0; }
+.card h1 { font-family: var(--font-display); font-size: 22px; color: var(--heading); }
+.card p { font-size: 15px; line-height: 1.6; color: var(--muted); }
+.card:hover { transform: translateY(-6px); border-color: var(--border-strong); box-shadow: 0 22px 50px -18px var(--glow); }
+.card:hover img { opacity: .5; transform: scale(1.05); }
 
-        <!-- ===== ÁREA PRINCIPAL ===== -->
-        <div class="main" id="main">
-            <header class="topbar">
-                <button class="menu-toggle" id="menu-toggle" onclick="abrirSidebarMovil()" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button>
-                <div class="topbar-title"><span id="topbar-title">Inicio</span></div>
-                <button id="btn-login-top" class="btn-login-top" onclick="abrirLogin()">
-                    <i class="fa-solid fa-right-to-bracket"></i> <span>Iniciar sesión</span>
-                </button>
-            </header>
+/* ==========================================
+7. HABILIDADES
+========================================== */
+.skills-section { display: flex; flex-direction: column; align-items: center; }
+.skills-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; width: 100%; }
+.skill-card { position: relative; padding: 30px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; transition: transform .35s, border-color .35s, box-shadow .35s; }
+.skill-card::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, var(--accent-2), transparent); }
+.skill-card:hover { transform: translateY(-6px); border-color: var(--border-strong); box-shadow: 0 22px 50px -18px var(--glow); }
+.skill-card h1 { font-family: var(--font-display); font-size: clamp(18px, 3vw, 22px); margin: 0 0 14px; }
+.skill-card p { line-height: 1.65; font-size: 15px; color: var(--muted); margin: 0; }
 
-            <main class="views">
+/* Slider de tecnologías (original) */
+.slider{ position: relative; width: 100%; max-width: 1000px; height: var(--height); overflow: hidden; margin-top: 60px; mask-image: linear-gradient( to right, transparent, #000 10% 90%, transparent ); mix-blend-mode: normal; opacity: 0.7; z-index: 1;}
+.slider .list{ display: flex; width: 100%; min-width: calc(var(--width) * var(--quantity)); position: relative; }
+.slider .list .item{ width: var(--width); height: var(--height); position: absolute; left: 100%; animation: autoRun 15s linear infinite; transition: filter 0.5s; animation-delay: calc( (15s / var(--quantity)) * (var(--position) - 1) - 15s)!important; display: flex; justify-content: center; align-items: center;}
+.slider .list .item img{ width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.2)); transition: 0.3s;}
+.slider .list .item img:hover { transform: scale(1.1); filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.6));}
+@keyframes autoRun{ from{ left: 100%; }to{ left: calc(var(--width) * -1); } }
+.slider:hover .item{ animation-play-state: paused!important; }
+.slider { width: 100%; max-width: 1000px; margin: 50px auto 0; }
+.icon-github { filter: invert(1); }
+body.light-mode .icon-github { filter: none; }
 
-                <!-- ================= INICIO ================= -->
-                <section class="view active" id="inicio">
-                    <div class="hero">
-                        <div class="hero-bg">
-                            <video autoplay loop muted playsinline src="videos/blackhole.mp4" onerror="this.style.display='none'"></video>
-                        </div>
-                        <div class="hero-inner stagger">
-                            <img class="hero-logo" src="images/logo_upla_sin_fondo_1_20240529_1151847739.png" alt="Logo Universidad Peruana Los Andes" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Logo_UPLA_-_Universidad_Peruana_Los_Andes.png/1200px-Logo_UPLA_-_Universidad_Peruana_Los_Andes.png'">
-                            <div class="hero-badge"><i class="badge-dot"></i> Portafolio del Taller · UPLA</div>
-                            <h1>Portafolio de <span class="gradient">Trabajos</span></h1>
-                            <p>Bienvenido a mi portafolio de trabajos del taller. Aquí encontrarás mis proyectos y trabajos realizados.</p>
-                            <div class="hero-actions">
-                                <button class="btn-pill primary" onclick="mostrarSeccion('proyectos')"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Trabajos</button>
-                                <button class="btn-pill light" onclick="mostrarSeccion('sobre-mi')">Sobre mí</button>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+/* ==========================================
+8. PROYECTOS (16 SEMANAS)
+========================================== */
+.my-project { max-width: 1240px; }
+.unidad-container { width: 100%; margin: 0 auto 36px; padding: 26px; background: var(--panel); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); }
+.unidad-title { color: var(--accent-2); font-family: var(--font-display); font-size: clamp(17px, 2.6vw, 22px); margin: 0 0 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+body.light-mode .unidad-title { color: #1d4ed8; }
 
-                <!-- ================= SOBRE MÍ ================= -->
-                <section class="view" id="sobre-mi">
-                    <div class="view-wrap info-section">
-                        <h1 class="section-title">¡Hola, qué tal! 👋</h1>
-                        <img src="images/mi-foto.jpg" alt="Foto de Jhan Marco" class="foto-perfil-mini" onerror="this.src='https://cdn-icons-png.flaticon.com/512/4140/4140048.png'">
-                        <div class="info-cards stagger">
-                            <div class="card">
-                                <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&q=80" alt="Código SQL">
-                                <h1>Soy Estudiante de Taller</h1>
-                                <p>Este es mi espacio personal diseñado para mostrar el modelado de datos y la creación de consultas avanzadas.</p>
-                            </div>
-                            <div class="card">
-                                <img src="https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=800&q=80" alt="Análisis de Datos">
-                                <h1>Mi Pasión por los Datos</h1>
-                                <p>Me fascina estructurar información, asegurar la integridad mediante normalización estricta y crear procedimientos almacenados altamente optimizados.</p>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+.weeks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; width: 100%; align-items: start; }
+.week-card { position: relative; display: flex; flex-direction: column; padding: 22px; border-radius: 16px; background: var(--panel-2); border: 1px solid var(--border); transition: transform .3s, border-color .3s, box-shadow .3s; }
+.week-card:hover { transform: translateY(-4px); border-color: var(--border-strong); box-shadow: 0 18px 40px -18px var(--glow); }
+.week-card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-family: var(--font-display); font-size: 17px; color: var(--heading); }
+.week-card h2 i { color: var(--accent-2); }
+.week-card .desc-text { margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.no-files { font-size: 13px; color: var(--muted); margin: 0; opacity: .8; }
 
-                <!-- ================= HABILIDADES ================= -->
-                <section class="view" id="habilidades">
-                    <div class="view-wrap skills-section">
-                        <h1 class="section-title">Mis Habilidades Técnicas <i class="fa-solid fa-dumbbell"></i></h1>
-                        <div class="skills-box stagger">
-                            <div class="skill-card">
-                                <h1 class="gradient">Diseño de BD <i class="fa-solid fa-diagram-project"></i></h1>
-                                <p>Diseño modelos Entidad-Relación y relacionales, aplico reglas de normalización hasta la 3FN y utilizo herramientas de diagramado profesional.</p>
-                            </div>
-                            <div class="skill-card">
-                                <h1 class="gradient">Desarrollo SQL <i class="fa-solid fa-code"></i></h1>
-                                <p>Manejo de consultas T-SQL, restricciones (PK, FK), INNER JOINs complejos, subconsultas y procedimientos almacenados en SQL Server.</p>
-                            </div>
-                        </div>
+/* Tarjetas de archivo */
+.files-container { display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; flex-grow: 1; }
+.file-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); transition: border-color .3s, box-shadow .3s, transform .3s; animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; }
+.file-card:hover { border-color: var(--border-strong); box-shadow: 0 14px 30px -16px var(--glow); }
+.file-card-head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+.file-title { flex: 1; min-width: 0; margin: 0; font: 700 14px 'Sora', sans-serif; color: var(--heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ext-badge { flex: none; padding: 3px 8px; border-radius: 6px; font: 700 10.5px 'JetBrains Mono', monospace; letter-spacing: .05em; color: #8bb8ff; background: var(--accent-soft); border: 1px solid var(--border); }
+body.light-mode .ext-badge { color: #1d4ed8; }
+.file-thumb { position: relative; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; cursor: pointer; background: var(--thumb-bg); }
+.file-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.file-card:hover .file-thumb img { transform: scale(1.05); }
+.file-thumb .file-icon { font-size: 44px; transition: transform .3s; }
+.file-card:hover .file-thumb .file-icon { transform: scale(1.1); }
+.file-thumb .thumb-label { position: absolute; bottom: 8px; left: 10px; right: 10px; font-size: 11.5px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-thumb.is-code { place-items: stretch; }
+.file-thumb.is-code .file-icon { align-self: center; justify-self: center; }
+.file-thumb pre { margin: 0; padding: 12px 14px; font: 11px/1.5 'JetBrains Mono', monospace; color: #9bd1ff; overflow: hidden; white-space: pre; background: transparent; }
+body.light-mode .file-thumb pre { color: #1e40af; }
+.file-actions { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
 
-                        <div class="slider" style="--width: 80px; --height: 80px; --quantity: 9;">
-                            <div class="list">
-                                <div class="item" style="--position: 1"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/microsoftsqlserver/microsoftsqlserver-plain.svg" alt="SQL Server" title="SQL Server"></div>
-                                <div class="item" style="--position: 2"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg" alt="MySQL" title="MySQL"></div>
-                                <div class="item" style="--position: 3"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" alt="PostgreSQL" title="PostgreSQL"></div>
-                                <div class="item" style="--position: 4"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/azure/azure-original.svg" alt="Azure" title="Microsoft Azure"></div>
-                                <div class="item" style="--position: 5"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg" alt="Java" title="Java"></div>
-                                <div class="item" style="--position: 6"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" alt="HTML5" title="HTML5"></div>
-                                <div class="item" style="--position: 7"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" alt="CSS3" title="CSS3"></div>
-                                <div class="item" style="--position: 8"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" alt="JavaScript" title="JavaScript"></div>
-                                <div class="item" style="--position: 9"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg" alt="GitHub" title="GitHub" class="icon-github"></div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+.btn-ver { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; cursor: pointer; font: 600 13px 'Inter', sans-serif; color: var(--accent-2); background: var(--accent-soft); border: 1px solid var(--border-strong); transition: background .25s, color .25s, box-shadow .25s; }
+.btn-ver:hover { background: var(--accent-2); color: #021022; box-shadow: 0 0 18px var(--glow); }
+.btn-ver:active { transform: scale(.96); }
+.btn-square { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; cursor: pointer; font-size: 14px; color: var(--accent-2); background: transparent; border: 1px solid var(--border-strong); transition: background .25s, transform .2s, border-color .25s; }
+.btn-square:hover { background: var(--accent-soft); transform: translateY(-2px); }
+.btn-square:active { transform: scale(.9); }
+.btn-square:disabled { opacity: .6; cursor: wait; }
+.btn-square-danger { color: #ef4444; border-color: rgba(239, 68, 68, .4); }
+.btn-square-danger:hover { background: rgba(239, 68, 68, .12); border-color: #ef4444; }
+.week-card[data-semana="16"] .btn-square:not(.btn-square-danger) { color: #22c55e; border-color: rgba(34, 197, 94, .45); }
 
-                <!-- ================= PROYECTOS ================= -->
-<section class="view" id="proyectos">
-                    <div class="view-wrap my-project">
-            <h1 class="section-title">Mi Portafolio <span class="gradient">(4 Unidades)</span> <i class="fa-solid fa-laptop-code"></i></h1>
-            
-            <div class="unidad-container">
-                <h2 class="unidad-title"><i class="fa-solid fa-folder-tree"></i> Unidad I (Semanas 1 - 4)</h2>
-                <div class="weeks-grid">
-                    <div class="week-card" data-semana="1">
-                        <h2><i class="fa-solid fa-diagram-project"></i> Semana 1</h2>
-                        <p class="desc-text">Modelo conceptual inicial del sistema.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="2">
-                        <h2><i class="fa-solid fa-table-cells-large"></i> Semana 2</h2>
-                        <p class="desc-text">Reporte de normalización de tablas (1FN, 2FN, 3FN).</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="3">
-                        <h2><i class="fa-solid fa-key"></i> Semana 3</h2>
-                        <p class="desc-text">Definición de llaves primarias y foráneas (Integridad Referencial).</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="4">
-                        <h2><i class="fa-solid fa-code-merge"></i> Semana 4</h2>
-                        <p class="desc-text">Consultas con INNER JOIN múltiples.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+/* Controles de administrador */
+.admin-controls { display: none; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 12px; border: 1px dashed var(--border-strong); border-radius: 12px; background: var(--accent-soft); }
+.btn-admin { flex: 1; min-width: 78px; padding: 9px 8px; font: 700 12px 'Inter', sans-serif; border: none; border-radius: 9px; cursor: pointer; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .2s, transform .2s, box-shadow .2s; }
+.btn-upload { background: #1d4ed8; }
+.btn-save { background: #16a34a; }
+.btn-edit { background: #eab308; color: #000 !important; }
+.btn-delete { background: #dc2626; }
+.btn-admin:hover { opacity: .85; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+.btn-admin:active { transform: scale(.94); }
+.btn-admin:disabled { opacity: .6; cursor: wait; }
 
-            <div class="unidad-container">
-                <h2 class="unidad-title"><i class="fa-solid fa-database"></i> Unidad II (Semanas 5 - 8)</h2>
-                <div class="weeks-grid">
-                    <div class="week-card" data-semana="5">
-                        <h2><i class="fa-solid fa-calculator"></i> Semana 5</h2>
-                        <p class="desc-text">Aún no hay archivos subidos.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="6">
-                        <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Semana 6</h2>
-                        <p class="desc-text">Aún no hay archivos subidos.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="7">
-                        <h2><i class="fa-solid fa-terminal"></i> Semana 7</h2>
-                        <p class="desc-text">Aún no hay archivos subidos.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="8" style="border-color: rgba(234, 179, 8, 0.5);">
-                        <h2 style="color: #eab308;"><i class="fa-solid fa-graduation-cap"></i> Semana 8</h2>
-                        <p class="desc-text">Semana de Exámenes Parciales del Taller.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+/* ==========================================
+9. PIE DE PÁGINA
+========================================== */
+.footer { flex: none; display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap; padding: 26px 20px; border-top: 1px solid var(--border); background: rgba(1, 4, 13, .45); backdrop-filter: blur(8px); }
+body.light-mode .footer { background: rgba(255, 255, 255, .6); }
+.footer h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 400; color: var(--muted); }
+.footer h1 i { color: #d946ef; font-size: 17px; }
+.github-icon-footer { font-size: 28px; color: var(--muted); text-decoration: none; transition: color .3s, transform .3s, filter .3s; display: flex; }
+.github-icon-footer:hover { color: var(--accent-2); transform: scale(1.15); filter: drop-shadow(0 0 10px var(--glow)); }
 
-            <div class="unidad-container">
-                <h2 class="unidad-title"><i class="fa-solid fa-layer-group"></i> Unidad III (Semanas 9 - 12)</h2>
-                <div class="weeks-grid">
-                    <div class="week-card" data-semana="9">
-                        <h2><i class="fa-solid fa-layer-group"></i> Semana 9</h2>
-                        <p class="desc-text">Subconsultas y Vistas.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="10">
-                        <h2><i class="fa-solid fa-gears"></i> Semana 10</h2>
-                        <p class="desc-text">Procedimientos Almacenados (CRUD).</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="11">
-                        <h2><i class="fa-solid fa-bolt"></i> Semana 11</h2>
-                        <p class="desc-text">Triggers (DML).</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="12">
-                        <h2><i class="fa-solid fa-shield-halved"></i> Semana 12</h2>
-                        <p class="desc-text">Transacciones y Control de Errores.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+/* ==========================================
+10. MODALES (base común)
+========================================== */
+.overlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(1, 5, 16, .72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s ease, visibility .3s; }
+.overlay.open { opacity: 1; visibility: visible; pointer-events: auto; }
+body.light-mode .overlay { background: rgba(200, 218, 250, .7); }
+.overlay > .modal-card, .overlay > .login-card, .overlay > .preview-card { transform: translateY(18px) scale(.97); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.overlay.open > .modal-card, .overlay.open > .login-card, .overlay.open > .preview-card { transform: none; }
 
-            <div class="unidad-container">
-                <h2 class="unidad-title"><i class="fa-solid fa-flag-checkered"></i> Unidad IV (Semanas 13 - 16)</h2>
-                <div class="weeks-grid">
-                    <div class="week-card" data-semana="13">
-                        <h2><i class="fa-solid fa-square-root-variable"></i> Semana 13</h2>
-                        <p class="desc-text">Funciones Escalares y de Tabla.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="14">
-                        <h2><i class="fa-solid fa-arrow-pointer"></i> Semana 14</h2>
-                        <p class="desc-text">Aún no hay archivos subidos.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="15">
-                        <h2><i class="fa-solid fa-chart-line"></i> Semana 15</h2>
-                        <p class="desc-text">Optimización y Planes de Ejecución.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="week-card" data-semana="16" style="border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.05);">
-                        <h2 style="color: #22c55e;"><i class="fa-solid fa-trophy"></i> Semana 16</h2>
-                        <p class="desc-text">Proyecto Final Sustentatorio del Taller.</p>
-                        <div class="files-container"></div>
-                        <div class="admin-controls">
-                            <button class="btn-admin btn-upload" title="Añadir Archivo"><i class="fa-solid fa-upload"></i> Subir</button>
-                            <button class="btn-admin btn-save" title="Guardar Cambios"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                            <button class="btn-admin btn-edit" title="Modificar Descripción"><i class="fa-solid fa-pen"></i> Modificar</button>
-                            <button class="btn-admin btn-delete" title="Borrar Semana Completa"><i class="fa-solid fa-trash"></i> Eliminar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-                    </div>
-                </section>
+.modal-card { width: min(640px, 100%); max-height: 88vh; display: flex; flex-direction: column; border-radius: 22px; background: var(--panel-solid); border: 1px solid var(--border-strong); box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .8), 0 0 40px -14px var(--glow); overflow: hidden; }
+.modal-card.modal-sm { width: min(480px, 100%); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.modal-head h3 { margin: 0; display: flex; align-items: center; gap: 12px; font: 700 18px 'Sora', sans-serif; color: var(--heading); }
+.modal-head h3 i { color: var(--accent-2); }
+.modal-body { padding: 20px 22px; overflow-y: auto; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--border); }
+.tool-btn { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; cursor: pointer; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 15px; transition: background .2s, color .2s, transform .2s, border-color .2s; }
+.tool-btn:hover { background: var(--accent-soft); border-color: var(--border-strong); color: var(--accent-2); }
+.tool-btn:active { transform: scale(.92); }
+.close-preview:hover { background: rgba(239, 68, 68, .15); color: #ef4444; border-color: #ef4444; }
 
-            </main>
+.btn-primary, .btn-ghost { display: inline-flex; align-items: center; gap: 9px; padding: 11px 22px; border-radius: 12px; cursor: pointer; font: 700 14px 'Inter', sans-serif; transition: transform .2s, box-shadow .25s, background .25s, opacity .2s; }
+.btn-primary { color: #fff; border: none; background: linear-gradient(135deg, #2f7bff, #38bdf8); box-shadow: 0 8px 24px -8px var(--glow); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -6px rgba(56, 160, 255, .65); }
+.btn-primary:disabled { opacity: .6; cursor: wait; transform: none; }
+.btn-ghost { color: var(--text); background: transparent; border: 1px solid var(--border-strong); }
+.btn-ghost:hover { background: var(--accent-soft); }
 
-            <footer class="footer">
-                <a href="#" target="_blank" class="github-icon-footer" title="Mi Perfil de GitHub">
-                    <i class="fa-brands fa-github"></i>
-                </a>
-                <h1>
-                    <i class="fa-regular fa-copyright"></i>
-                    2026, Portafolio Diseñado para el Curso de Taller
-                </h1>
-            </footer>
-        </div>
-    </div>
+.field-label { display: block; margin: 14px 0 7px; font: 600 13px 'Inter', sans-serif; color: var(--muted); }
+.field-input, .field-area { width: 100%; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--input-bg); color: var(--heading); font: 400 14px 'Inter', sans-serif; outline: none; transition: border-color .25s, box-shadow .25s; }
+.field-area { resize: vertical; min-height: 80px; }
+.field-input:focus, .field-area:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(56, 189, 248, .18); }
 
-    <!-- Scripts externos -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+/* Subida */
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 18px; text-align: center; cursor: pointer; border-radius: 16px; border: 2px dashed var(--border-strong); background: var(--accent-soft); color: var(--text); transition: background .25s, border-color .25s, transform .25s; }
+.dropzone i { font-size: 30px; color: var(--accent-2); }
+.dropzone span { font-size: 12.5px; color: var(--muted); max-width: 440px; line-height: 1.5; }
+.dropzone:hover, .dropzone.drag { background: rgba(47, 123, 255, .22); border-color: var(--accent-2); }
+.dropzone.drag { transform: scale(1.01); }
+#upload-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.upload-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }
+.upload-item.estado-error { border-color: rgba(239, 68, 68, .55); }
+.upload-item.estado-ok { border-color: rgba(34, 197, 94, .55); }
+.upload-item.estado-subiendo { border-color: var(--accent-2); }
+.upload-thumb { width: 54px; height: 54px; flex: none; display: grid; place-items: center; border-radius: 10px; overflow: hidden; background: var(--thumb-bg); font-size: 22px; }
+.upload-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.upload-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.upload-info small { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.upload-item.estado-error .upload-info small:first-of-type { color: #f87171; }
+.ocr-chip { color: var(--accent-2) !important; }
+.ocr-chip.ok { color: #22c55e !important; }
+.edit-file-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 20px; }
 
-    <!-- Enlace al archivo JS externo (única fuente de autenticación y subida de archivos) -->
-    <script src="script.js"></script>
-</body>
-</html>
+/* Configuración */
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.setting-row:last-child { border-bottom: none; }
+.setting-row strong { display: block; font: 600 15px 'Inter', sans-serif; color: var(--heading); }
+.setting-row small { font-size: 12.5px; color: var(--muted); }
+.segmented { display: flex; padding: 4px; gap: 4px; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--border); }
+.segmented button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: none; border-radius: 9px; cursor: pointer; background: transparent; color: var(--muted); font: 600 13px 'Inter', sans-serif; transition: background .25s, color .25s; }
+.segmented button.active { background: linear-gradient(135deg, #2f7bff, #38bdf8); color: #fff; }
+.switch { position: relative; width: 48px; height: 28px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch span { position: absolute; inset: 0; border-radius: 28px; cursor: pointer; background: rgba(148, 163, 184, .35); transition: background .3s; }
+.switch span::before { content: ''; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .3s; }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::before { transform: translateX(20px); }
+
+/* Ayuda */
+.help-body h4 { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px; font: 700 15px 'Sora', sans-serif; color: var(--heading); }
+.help-body h4:first-child { margin-top: 0; }
+.help-body h4 i { color: var(--accent-2); width: 20px; text-align: center; }
+.help-body p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--muted); }
+.help-body b { color: var(--text); }
+
+/* Vista previa */
+.preview-card { position: relative; width: min(1100px, 100%); height: min(86vh, 860px); display: flex; flex-direction: column; padding: 16px; border-radius: 20px; background: var(--panel-solid); border: 1px solid var(--border-strong); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .85), 0 0 50px -14px var(--glow); }
+.preview-card:fullscreen { width: 100vw; height: 100vh; border-radius: 0; border: none; }
+.preview-card:-webkit-full-screen { width: 100vw; height: 100vh; border-radius: 0; border: none; }
+.preview-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.preview-header h3 { margin: 0; min-width: 0; display: flex; align-items: center; gap: 10px; font: 700 17px 'Sora', sans-serif; color: var(--heading); }
+.preview-header h3 i { color: var(--accent-2); }
+.preview-header h3 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-tools { display: flex; gap: 8px; flex: none; }
+#preview-container { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 12px; background: var(--thumb-bg); }
+#preview-container img { max-width: 100%; max-height: 100%; object-fit: contain; }
+#preview-container iframe { width: 100%; height: 100%; border: none; background: #fff; }
+.code-preview { width: 100%; height: 100%; margin: 0; padding: 18px 20px; overflow: auto; text-align: left; font: 13px/1.6 'JetBrains Mono', monospace; color: #c9d7f2; background: #070d1c; tab-size: 4; }
+body.light-mode .code-preview { background: #f4f8ff; color: #1e293b; }
+.preview-msg { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px; text-align: center; color: var(--muted); font-size: 15px; }
+.preview-msg i { font-size: 28px; color: var(--accent-2); }
+
+/* ==========================================
+11. INICIAR SESIÓN (inspirado en la referencia)
+========================================== */
+#particles-container { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.particle { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: rgba(56, 189, 248, .7); animation: floatUp 7s ease-in-out infinite alternate; }
+@keyframes floatUp { 0% { transform: translateY(0) scale(.5); opacity: 0; } 50% { opacity: .8; } 100% { transform: translateY(-60px) scale(1); opacity: 0; } }
+
+.login-card { position: relative; width: min(860px, 100%); display: grid; grid-template-columns: 1.05fr 1fr; border-radius: 26px; overflow: hidden; background: var(--panel-solid); border: 1px solid var(--border-strong); box-shadow: 0 40px 90px -24px rgba(0, 0, 0, .85), 0 0 60px -16px var(--glow); }
+.login-form-side { padding: 34px 38px 34px; }
+.login-brand img { height: 38px; width: auto; object-fit: contain; }
+.login-form-side h2 { margin: 22px 0 6px; font: 800 30px 'Sora', sans-serif; color: var(--heading); }
+.login-subtitle { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
+
+.input-group { position: relative; }
+.input-group .input-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+.input-group .toggle-password { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); cursor: pointer; transition: color .2s; }
+.input-group .toggle-password:hover { color: var(--accent-2); }
+.input-group input { width: 100%; padding: 13px 44px 13px 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--input-bg); color: var(--heading); font: 400 14.5px 'Inter', sans-serif; outline: none; transition: border-color .25s, box-shadow .25s, background .25s; }
+.input-group input:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(56, 189, 248, .18); }
+
+#login-error { display: none; align-items: flex-start; gap: 8px; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; color: #fca5a5; background: rgba(239, 68, 68, .1); border: 1px solid rgba(239, 68, 68, .35); }
+body.light-mode #login-error { color: #b91c1c; }
+#login-error i { margin-top: 2px; }
+
+.login-btn { width: 100%; margin-top: 20px; padding: 14px; border: none; border-radius: 12px; cursor: pointer; font: 700 15px 'Inter', sans-serif; color: #fff; background: linear-gradient(135deg, #2f7bff, #1e40af); box-shadow: 0 10px 28px -10px var(--glow); transition: transform .2s, box-shadow .3s, filter .3s; }
+.login-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -8px rgba(56, 160, 255, .7); filter: brightness(1.1); }
+.login-btn:active { transform: scale(.98); }
+.login-btn:disabled { opacity: .65; cursor: wait; transform: none; }
+
+.login-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; font-size: 12px; color: var(--muted); }
+.login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.social-row { display: flex; justify-content: center; gap: 14px; }
+.social-btn { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; font-size: 19px; color: var(--heading); background: var(--panel-2); border: 1px solid var(--border-strong); transition: transform .25s, background .25s, box-shadow .25s, color .25s; }
+.social-btn:hover { transform: translateY(-3px); background: var(--accent-soft); box-shadow: 0 10px 22px -8px var(--glow); color: var(--accent-2); }
+.social-btn:active { transform: scale(.92); }
+
+.login-art-side { position: relative; margin: 12px; border-radius: 18px; overflow: hidden; display: flex; align-items: flex-end; padding: 26px;
+    background:
+        radial-gradient(60% 50% at 70% 18%, rgba(168, 85, 247, .55), transparent 70%),
+        radial-gradient(70% 60% at 20% 80%, rgba(37, 99, 235, .6), transparent 70%),
+        radial-gradient(40% 35% at 85% 85%, rgba(56, 189, 248, .35), transparent 70%),
+        #050816; }
+.login-art-side::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(1.4px 1.4px at 20% 25%, #fff, transparent 60%), radial-gradient(1px 1px at 70% 40%, #fff, transparent 60%), radial-gradient(1.4px 1.4px at 45% 12%, #cfe3ff, transparent 60%), radial-gradient(1px 1px at 85% 70%, #fff, transparent 60%), radial-gradient(1.2px 1.2px at 30% 65%, #fff, transparent 60%); opacity: .8; animation: twinkle 5s ease-in-out infinite alternate; }
+.login-art-text { position: relative; color: #fff; }
+.art-eyebrow { font: 600 11px 'Inter', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #9cc4ff; }
+.login-art-text h3 { margin: 8px 0 10px; font: 800 30px 'Sora', sans-serif; }
+.login-art-text p { margin: 0; font-size: 13.5px; line-height: 1.6; color: #c3d3f0; }
+
+body.light-mode .login-card { background: #fff; }
+
+.close-login { position: absolute; top: 14px; right: 14px; z-index: 5; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 15px; transition: transform .25s, background .25s, color .25s; }
+.close-login:hover { transform: rotate(90deg); background: rgba(239, 68, 68, .15); color: #ef4444; }
+
+/* ==========================================
+12. NOTIFICACIONES (TOASTS)
+========================================== */
+#toast-container { position: fixed; top: 22px; right: 22px; display: flex; flex-direction: column; gap: 12px; z-index: 999999; pointer-events: none; max-width: min(380px, calc(100vw - 30px)); }
+.toast { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: rgba(5, 12, 30, .96); color: #fff; border-radius: 12px; border-left: 4px solid #2563eb; border: 1px solid var(--border); border-left-width: 4px; box-shadow: 0 14px 36px rgba(0, 0, 0, .5); font-size: 14px; line-height: 1.4; transform: translateX(120%); opacity: 0; transition: transform .4s cubic-bezier(.2, .8, .2, 1), opacity .4s; }
+.toast.show { transform: translateX(0); opacity: 1; }
+.toast-success { border-left-color: #10b981; } .toast-success i { color: #10b981; font-size: 20px; }
+.toast-error { border-left-color: #ef4444; } .toast-error i { color: #ef4444; font-size: 20px; }
+.toast-info { border-left-color: #2563eb; } .toast-info i { color: #3b82f6; font-size: 20px; }
+body.light-mode .toast { background: rgba(255, 255, 255, .98); color: #0f172a; box-shadow: 0 14px 36px rgba(30, 64, 175, .18); }
+
+/* ==========================================
+13. ADAPTABLE (TABLETS Y CELULARES)
+========================================== */
+@media (max-width: 900px) {
+    .sidebar { transform: translateX(-102%); box-shadow: none; }
+    .sidebar.open { transform: none; box-shadow: 20px 0 60px rgba(0, 0, 0, .6); }
+    .sb-backdrop { display: block; position: fixed; inset: 0; z-index: 90; background: rgba(1, 5, 16, .6); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .sb-backdrop.show { opacity: 1; pointer-events: auto; }
+    .main { margin-left: 0; }
+    .menu-toggle { display: grid; place-items: center; }
+    .topbar { padding: 12px 16px; }
+    .view { padding: 0 16px 30px; }
+    .hero-bg { inset: -60px -16px 0; }
+    .unidad-container { padding: 18px; }
+}
+@media (max-width: 760px) {
+    .login-card { grid-template-columns: 1fr; max-width: 440px; }
+    .login-art-side { display: none; }
+    .login-form-side { padding: 30px 24px; }
+}
+@media (max-width: 560px) {
+    .btn-login-top span { display: none; }
+    .btn-login-top { padding: 11px 14px; }
+    .weeks-grid { grid-template-columns: 1fr; }
+    .info-cards, .skills-box { grid-template-columns: 1fr; }
+    .preview-card { height: 90vh; padding: 12px; }
+    .setting-row { flex-wrap: wrap; }
+    .modal-foot { flex-wrap: wrap; }
+    .modal-foot > * { flex: 1; justify-content: center; }
+}
+
+/* ==========================================
+14. PREFERENCIA "ANIMACIONES: NO" / MENOS MOVIMIENTO
+========================================== */
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+body.reduce-motion .back-vid, body.reduce-motion .hero-bg video { display: none; }
+body.reduce-motion .stagger > *, body.reduce-motion .view.active { opacity: 1; transform: none; filter: none; }
+@media (prefers-reduced-motion: reduce) {
+    body, body::before, body::after, .hero-logo, .gradient, .view.active, .stagger > * { animation: none !important; }
+    .back-vid, .hero-bg video { display: none; }
+}
+
+
+/* ==========================================
+15. CHATBOT IA - PORTAFOLIO BD2
+========================================== */
+
+#chatbot-toggle {
+position: fixed;
+bottom: 30px;
+right: 30px;
+width: 60px;
+height: 60px;
+border-radius: 50%;
+background: linear-gradient(135deg, #1e3a8a 0%, #38bdf8 100%);
+border: none;
+cursor: pointer;
+z-index: 9998;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 24px;
+color: white;
+box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5);
+animation: chatPulse 2.5s infinite;
+transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+#chatbot-toggle:hover {
+transform: scale(1.1);
+box-shadow: 0 0 25px rgba(56, 189, 248, 0.6);
+}
+#chatbot-toggle:active { transform: scale(0.92); }
+@keyframes chatPulse {
+0%   { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+70%  { box-shadow: 0 0 0 14px rgba(56, 189, 248, 0); }
+100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+}
+
+#chatbot-badge {
+position: absolute;
+top: -4px;
+right: -4px;
+width: 18px;
+height: 18px;
+background: #ef4444;
+border-radius: 50%;
+font-size: 10px;
+font-weight: 900;
+color: white;
+display: flex;
+align-items: center;
+justify-content: center;
+animation: badgePop 0.4s ease;
+}
+@keyframes badgePop {
+from { transform: scale(0); }
+to   { transform: scale(1); }
+}
+
+#chatbot-window {
+position: fixed;
+bottom: 105px;
+right: 30px;
+width: 370px;
+max-height: 570px;
+background: rgba(3, 9, 22, 0.97);
+border: 1px solid rgba(56, 189, 248, 0.3);
+border-radius: 20px;
+box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(56, 189, 248, 0.1);
+z-index: 9997;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+backdrop-filter: blur(20px);
+transform: scale(0.85) translateY(20px);
+opacity: 0;
+pointer-events: none;
+transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+font-family: 'Inter', sans-serif;
+}
+#chatbot-window.open {
+transform: scale(1) translateY(0);
+opacity: 1;
+pointer-events: all;
+}
+
+#chatbot-header {
+background: linear-gradient(135deg, rgba(30, 58, 138, 0.9) 0%, rgba(56, 189, 248, 0.2) 100%);
+border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+padding: 14px 18px;
+display: flex;
+align-items: center;
+gap: 12px;
+flex-shrink: 0;
+}
+.chatbot-avatar {
+width: 40px;
+height: 40px;
+border-radius: 50%;
+background: linear-gradient(135deg, #1e3a8a, #38bdf8);
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 18px;
+color: white;
+flex-shrink: 0;
+box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+position: relative;
+}
+.chatbot-avatar::after {
+content: '';
+position: absolute;
+bottom: 1px;
+right: 1px;
+width: 10px;
+height: 10px;
+background: #10b981;
+border-radius: 50%;
+border: 2px solid #0a0f1c;
+}
+.chatbot-header-info h4 {
+margin: 0;
+font-family: 'Orbitron', 'Sora', sans-serif;
+font-size: 14px;
+font-weight: 700;
+color: #e2e8f0;
+letter-spacing: 0.6px;
+}
+.chatbot-header-info p {
+margin: 0;
+font-size: 11px;
+color: #10b981;
+font-weight: 600;
+}
+#chatbot-close {
+margin-left: auto;
+background: rgba(255,255,255,0.1);
+border: none;
+color: #9ca3af;
+cursor: pointer;
+font-size: 20px;
+width: 30px;
+height: 30px;
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: 0.2s;
+}
+#chatbot-close:hover { background: rgba(239,68,68,0.2); color: #ef4444; }
+
+#chatbot-messages {
+flex: 1;
+overflow-y: auto;
+padding: 16px;
+display: flex;
+flex-direction: column;
+gap: 12px;
+scroll-behavior: smooth;
+}
+#chatbot-messages::-webkit-scrollbar { width: 4px; }
+#chatbot-messages::-webkit-scrollbar-track { background: transparent; }
+#chatbot-messages::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius: 10px; }
+
+.chat-msg {
+display: flex;
+gap: 10px;
+align-items: flex-end;
+animation: msgIn 0.3s ease;
+}
+@keyframes msgIn {
+from { opacity: 0; transform: translateY(10px); }
+to   { opacity: 1; transform: translateY(0); }
+}
+.chat-msg.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+width: 28px;
+height: 28px;
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 13px;
+flex-shrink: 0;
+}
+.chat-msg.bot .msg-avatar  { background: linear-gradient(135deg, #1e3a8a, #38bdf8); color: white; }
+.chat-msg.user .msg-avatar { background: linear-gradient(135deg, #2563eb, #93c5fd); color: white; }
+
+.msg-bubble {
+max-width: 82%;
+padding: 10px 14px;
+border-radius: 16px;
+font-size: 13.5px;
+line-height: 1.55;
+word-break: break-word;
+}
+.chat-msg.bot  .msg-bubble {
+background: rgba(10, 22, 46, 0.9);
+color: #e2e8f0;
+border: 1px solid rgba(56,189,248,0.15);
+border-bottom-left-radius: 4px;
+}
+.chat-msg.user .msg-bubble {
+background: linear-gradient(135deg, #1e3a8a, #2563eb);
+color: white;
+border-bottom-right-radius: 4px;
+}
+
+#chatbot-quick-chips {
+padding: 0 14px 10px;
+display: flex;
+flex-wrap: wrap;
+gap: 7px;
+flex-shrink: 0;
+}
+.quick-chip {
+background: rgba(56, 189, 248, 0.08);
+border: 1px solid rgba(56, 189, 248, 0.25);
+color: #38bdf8;
+border-radius: 20px;
+padding: 5px 12px;
+font-size: 12px;
+font-weight: 600;
+cursor: pointer;
+transition: 0.2s;
+white-space: nowrap;
+font-family: 'Inter', sans-serif;
+}
+.quick-chip:hover {
+background: rgba(56, 189, 248, 0.2);
+border-color: #38bdf8;
+transform: translateY(-1px);
+}
+.quick-chip:active { transform: scale(0.94); }
+
+#chatbot-input-area {
+padding: 12px 14px;
+border-top: 1px solid rgba(255,255,255,0.06);
+display: flex;
+gap: 10px;
+align-items: center;
+flex-shrink: 0;
+background: rgba(0,0,0,0.3);
+}
+#chatbot-input {
+flex: 1;
+background: rgba(10, 22, 46, 0.8);
+border: 1px solid rgba(56, 189, 248, 0.2);
+border-radius: 12px;
+padding: 10px 14px;
+color: #e2e8f0;
+font-size: 13.5px;
+font-family: 'Inter', sans-serif;
+outline: none;
+transition: 0.2s;
+resize: none;
+}
+#chatbot-input::placeholder { color: #60a5fa; }
+#chatbot-input:focus { border-color: #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.2); }
+
+#chatbot-send {
+width: 40px;
+height: 40px;
+border-radius: 12px;
+background: linear-gradient(135deg, #1e3a8a, #38bdf8);
+border: none;
+color: white;
+font-size: 16px;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: 0.2s;
+flex-shrink: 0;
+}
+#chatbot-send:hover { transform: scale(1.07); box-shadow: 0 0 14px rgba(56,189,248,0.4); }
+#chatbot-send:active { transform: scale(0.92); }
+#chatbot-send:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.typing-indicator {
+display: flex;
+gap: 5px;
+align-items: center;
+padding: 12px 14px;
+}
+.typing-dot {
+width: 7px;
+height: 7px;
+border-radius: 50%;
+background: #38bdf8;
+animation: typingBounce 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(1) { animation-delay: 0s; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce {
+0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+30%           { transform: translateY(-6px); opacity: 1; }
+}
+
+/* --- MODO DÍA (LIGHT MODE) CHATBOT --- */
+body.light-mode #chatbot-window {
+background: rgba(255, 255, 255, 0.97);
+border-color: #93c5fd;
+box-shadow: 0 25px 60px rgba(0,0,0,0.12), 0 0 30px rgba(37,99,235,0.08);
+}
+body.light-mode #chatbot-header {
+background: linear-gradient(135deg, rgba(191, 219, 254, 0.9), rgba(219, 234, 254, 0.7));
+border-bottom-color: #93c5fd;
+}
+body.light-mode .chatbot-header-info h4 { color: #0f172a; }
+body.light-mode #chatbot-close { color: #64748b; }
+body.light-mode .chat-msg.bot .msg-bubble {
+background: #dbeafe;
+color: #1e293b;
+border-color: #bfdbfe;
+}
+body.light-mode #chatbot-input-area { background: rgba(239, 246, 255, 0.8); border-top-color: #bfdbfe; }
+body.light-mode #chatbot-input { background: #eff6ff; border-color: #93c5fd; color: #0f172a; }
+body.light-mode #chatbot-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+body.light-mode .quick-chip { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+body.light-mode .quick-chip:hover { background: #bfdbfe; border-color: #60a5fa; }
+body.light-mode .typing-dot { background: #1d4ed8; }
+
+/* --- RESPONSIVE CHATBOT --- */
+@media screen and (max-width: 480px) {
+#chatbot-window { width: calc(100vw - 20px); right: 10px; bottom: 90px; }
+#chatbot-toggle { bottom: 20px; right: 20px; }
+}
+
