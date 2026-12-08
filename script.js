@@ -1,9 +1,10 @@
 // =======================================================
-// 1. CONFIGURACIÓN E INICIALIZACIÓN (SCRIPT.JS ORIGINAL)
+// 1. CONFIGURACIÓN E INICIALIZACIÓN
 // =======================================================
 
-if (typeof AOS !== 'undefined') {
-    AOS.init();
+// Escapa texto antes de insertarlo como HTML (títulos y nombres de archivo vienen del usuario)
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 // --- SISTEMA DE NOTIFICACIONES ANIMADAS (TOAST) ---
@@ -11,63 +12,102 @@ function showToast(mensaje, tipo = "success") {
     const container = document.getElementById("toast-container");
     const toast = document.createElement("div");
     toast.className = `toast toast-${tipo}`;
-    
-    let iconClass = tipo === 'success' ? 'fa-circle-check' : 
+
+    let iconClass = tipo === 'success' ? 'fa-circle-check' :
                     tipo === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info';
-    
-    toast.innerHTML = `<i class="fa-solid ${iconClass}"></i> <span>${mensaje}</span>`;
+
+    const icon = document.createElement('i');
+    icon.className = `fa-solid ${iconClass}`;
+    const span = document.createElement('span');
+    span.textContent = mensaje;
+    toast.appendChild(icon);
+    toast.appendChild(span);
     container.appendChild(toast);
-    
-    // Forzar reflow para que corra la animación de entrada
-    void toast.offsetWidth;
+
+    void toast.offsetWidth; // forzar reflow para la animación de entrada
     toast.classList.add('show');
-    
+
     setTimeout(() => {
         toast.classList.remove('show');
-        setTimeout(() => toast.remove(), 400); // Borrar del DOM tras la animación
-    }, 3000);
+        setTimeout(() => toast.remove(), 400);
+    }, tipo === 'error' ? 5500 : 3000);
 }
 
-// TEMA: MODO CLARO (DÍA) POR DEFECTO
+// --- PREFERENCIAS (Configuración) ---
+const PREFS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* almacenamiento no disponible */ } }
+};
+
+function aplicarPreferencias() {
+    // El tema por defecto ahora es OSCURO
+    document.body.classList.toggle('light-mode', PREFS.get('theme', 'dark') === 'light');
+    document.body.classList.toggle('reduce-motion', PREFS.get('pref_anim', 'on') === 'off');
+    sincronizarAjustesUI();
+}
+
+function setTema(t) {
+    PREFS.set('theme', t === 'light' ? 'light' : 'dark');
+    aplicarPreferencias();
+}
+
 function toggleTheme() {
-    document.body.classList.toggle('light-mode');
-    const themeBtn = document.getElementById('theme-btn');
-    const icon = themeBtn.querySelector('i');
-    
-    if (document.body.classList.contains('light-mode')) {
-        icon.className = 'fa-solid fa-moon';
-        localStorage.setItem('theme', 'light');
-    } else {
-        icon.className = 'fa-solid fa-sun';
-        localStorage.setItem('theme', 'dark');
-    }
+    setTema(document.body.classList.contains('light-mode') ? 'dark' : 'light');
 }
 
-// Cargar preferencia de tema al iniciar (Forzando Día si no hay datos guardados)
-const themeLocal = localStorage.getItem('theme');
-if (themeLocal === 'dark') {
-    document.body.classList.remove('light-mode');
-    const icon = document.getElementById('theme-btn')?.querySelector('i');
-    if(icon) icon.className = 'fa-solid fa-sun';
-} else {
-    document.body.classList.add('light-mode');
-    const icon = document.getElementById('theme-btn')?.querySelector('i');
-    if(icon) icon.className = 'fa-solid fa-moon';
+function setPref(clave, activo) {
+    PREFS.set(clave, activo ? 'on' : 'off');
+    aplicarPreferencias();
 }
+
+function sincronizarAjustesUI() {
+    const light = document.body.classList.contains('light-mode');
+    document.querySelectorAll('#seg-theme button').forEach(b => b.classList.toggle('active', (b.dataset.theme === 'light') === light));
+    const a = document.getElementById('pref-anim'); if (a) a.checked = PREFS.get('pref_anim', 'on') !== 'off';
+    const s = document.getElementById('pref-sound'); if (s) s.checked = PREFS.get('pref_sound', 'on') !== 'off';
+}
+
+aplicarPreferencias();
+
+// --- MODALES (sistema común) ---
+function abrirModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('open');
+    document.body.classList.add('modal-open');
+}
+function cerrarModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+    if (!document.querySelector('.overlay.open')) document.body.classList.remove('modal-open');
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const abiertos = document.querySelectorAll('.overlay.open');
+    if (abiertos.length) {
+        const ultimo = abiertos[abiertos.length - 1];
+        if (ultimo.id === 'preview-modal') cerrarPreviewModal();
+        else if (ultimo.id === 'upload-modal') cerrarUploadModal();
+        else if (ultimo.id === 'edit-modal') cerrarEditModal();
+        else cerrarModal(ultimo.id);
+    }
+    cerrarMenuPerfil();
+});
 
 // --- FUNCIONALIDAD PANTALLA COMPLETA ---
 function toggleFullScreenModal() {
     const previewCard = document.querySelector(".preview-card");
     const icon = document.querySelector(".btn-fullscreen-modal i");
-    
-    if (!document.fullscreenElement) {
+
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
         if (previewCard.requestFullscreen) { previewCard.requestFullscreen(); }
         else if (previewCard.webkitRequestFullscreen) { previewCard.webkitRequestFullscreen(); } // Safari
-        icon.className = "fa-solid fa-compress";
+        if (icon) icon.className = "fa-solid fa-compress";
     } else {
         if (document.exitFullscreen) { document.exitFullscreen(); }
         else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); } // Safari
-        icon.className = "fa-solid fa-expand";
+        if (icon) icon.className = "fa-solid fa-expand";
     }
 }
 
@@ -80,51 +120,154 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 // Llaves de conexión a Supabase (proyecto portafolio-bd2)
+// (la clave "publishable/anon" es pública por diseño; la seguridad la dan las políticas RLS)
 const supabaseUrl = 'https://ughrxhedhknalilfsxfh.supabase.co';
 const supabaseAnonKey = 'sb_publishable_DG0zR4yo417Gz9lUbOr7pQ_aEYYUE55';
 const clienteSupabase = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
 
-let usuarioActual = ""; 
+const BUCKET = 'portafolio';
+const MAX_BYTES = 50 * 1024 * 1024; // límite global de Supabase en el plan Free
+
+let usuarioActual = "";   // "" = visitante · "admin" = administrador verificado por Supabase
+let sesionActual = null;  // sesión real de Supabase Auth
+let esAdmin = false;
 
 document.addEventListener("DOMContentLoaded", async () => {
-    await cargarProyectosDesdeNube();
-    
-    // FUNCIONALIDAD DEL OJITO DE CONTRASEÑA
-    const togglePassword = document.getElementById('togglePassword');
-    const passwordInput = document.getElementById('password');
-    
-    if (togglePassword && passwordInput) {
-        togglePassword.addEventListener('click', function () {
-            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            passwordInput.setAttribute('type', type);
-            this.classList.toggle('bx-hide');
-            this.classList.toggle('bx-show');
-        });
-    }
+    // Guardamos la descripción original de cada semana (para restaurarla al "Eliminar")
+    document.querySelectorAll('.week-card').forEach(card => {
+        const p = card.querySelector('.desc-text');
+        if (p) card.dataset.defaultDesc = p.innerText;
+    });
 
+    configurarNavegacion();
+    configurarPerfil();
+    configurarLoginUI();
     configurarControlesAdmin();
+    configurarDropzone();
+    sincronizarAjustesUI();
+    actualizarInterfazPorRol();
+
+    await cargarProyectosDesdeNube();
 });
 
 // =======================================================
-// 2. PERSISTENCIA EN LA NUBE (MÚLTIPLES ARCHIVOS)
+// 2. TIPOS DE ARCHIVO
 // =======================================================
+const EXT_IMAGEN = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp', 'avif'];
+const EXT_DOC = ['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'odt', 'odp', 'ods', 'rtf'];
+const EXT_CODIGO = ['html', 'htm', 'css', 'js', 'mjs', 'ts', 'jsx', 'tsx', 'json', 'xml', 'py', 'java', 'sql', 'txt', 'md', 'c', 'cpp', 'h', 'cs', 'php', 'rb', 'go', 'rs', 'sh', 'bat', 'ps1', 'yml', 'yaml', 'csv', 'ini', 'log', 'vue', 'kt', 'swift', 'r', 'lua', 'pl'];
+const EXT_ZIP = ['zip', 'rar', '7z', 'tar', 'gz'];
+
+function extDe(nombre) {
+    const partes = String(nombre || '').split('.');
+    return partes.length > 1 ? partes.pop().toLowerCase() : '';
+}
+
+function tipoDesdeExt(ext, tipoGuardado) {
+    if (EXT_IMAGEN.includes(ext)) return 'image';
+    if (ext === 'pdf') return 'pdf';
+    if (EXT_DOC.includes(ext)) return 'doc';
+    if (EXT_CODIGO.includes(ext)) return 'code';
+    if (EXT_ZIP.includes(ext)) return 'archive';
+    if (['image', 'pdf', 'doc', 'code', 'archive'].includes(tipoGuardado)) return tipoGuardado;
+    return 'file';
+}
+
+function iconoArchivo(file) {
+    const e = file.ext;
+    if (file.type === 'image') return { cls: 'fa-regular fa-image', color: '#a855f7' };
+    if (file.type === 'pdf') return { cls: 'fa-solid fa-file-pdf', color: '#ef4444' };
+    if (file.type === 'doc') {
+        if (['doc', 'docx', 'odt', 'rtf'].includes(e)) return { cls: 'fa-solid fa-file-word', color: '#3b82f6' };
+        if (['ppt', 'pptx', 'odp'].includes(e)) return { cls: 'fa-solid fa-file-powerpoint', color: '#f97316' };
+        return { cls: 'fa-solid fa-file-excel', color: '#22c55e' };
+    }
+    if (file.type === 'code') return { cls: 'fa-solid fa-file-code', color: '#38bdf8' };
+    if (file.type === 'archive') return { cls: 'fa-solid fa-file-zipper', color: '#eab308' };
+    return { cls: 'fa-solid fa-file', color: '#94a3b8' };
+}
+
+function contentTypeDe(file, ext) {
+    if (EXT_CODIGO.includes(ext)) return ext === 'json' ? 'application/json' : 'text/plain';
+    if (ext === 'zip') return 'application/zip';
+    return file.type || 'application/octet-stream';
+}
+
+function limpiarNombre(nombre) {
+    return nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
+function tituloDesdeNombre(nombre) {
+    let t = String(nombre || '').replace(/\.[^.]+$/, '').replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) t = 'Archivo';
+    return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function formatBytes(b) {
+    if (!b && b !== 0) return '';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(1) + ' MB';
+}
+
+function rutaDesdeUrl(url) {
+    if (!url) return null;
+    const p = url.split(`/public/${BUCKET}/`);
+    return p.length > 1 ? decodeURIComponent(p[1].split('?')[0]) : null;
+}
+
+function normalizarArchivo(f) {
+    const name = f.name || 'Archivo';
+    const ext = (f.ext || extDe(name)).toLowerCase();
+    return Object.assign({}, f, {
+        name,
+        ext,
+        title: f.title || tituloDesdeNombre(name),
+        type: tipoDesdeExt(ext, f.type),
+        path: f.path || rutaDesdeUrl(f.url)
+    });
+}
+
+function mensajeError(err) {
+    const m = (err && (err.message || err.error_description || err.error)) || String(err);
+    if (/row-level security|violates row-level|permission denied|not authorized|unauthorized|403/i.test(m))
+        return 'Supabase rechazó la operación por permisos (RLS). Inicia sesión con la cuenta administradora y ejecuta supabase_setup.sql.';
+    if (/bucket not found/i.test(m)) return 'No existe el bucket "portafolio" en Supabase Storage (ejecuta supabase_setup.sql).';
+    if (/exceed|too large|413|maximum allowed size/i.test(m)) return 'El archivo supera el tamaño máximo permitido por Supabase (50 MB en el plan Free).';
+    if (/mime/i.test(m)) return 'El bucket rechaza este tipo de archivo (revisa allowed_mime_types del bucket).';
+    if (/failed to fetch|networkerror|network request/i.test(m)) return 'Error de red: no se pudo conectar con Supabase.';
+    return m;
+}
+
+// =======================================================
+// 3. PERSISTENCIA EN LA NUBE (MÚLTIPLES ARCHIVOS)
+// =======================================================
+function archivosDe(card) {
+    try { return JSON.parse(card.dataset.archivos || '[]'); } catch (e) { return []; }
+}
+
 async function cargarProyectosDesdeNube() {
     const { data, error } = await clienteSupabase.from('proyectos').select('*');
-    if (error) { console.error("Error cargando datos:", error.message); return; }
+    if (error) {
+        console.error("Error cargando datos:", error.message);
+        showToast("No se pudieron cargar los trabajos: " + mensajeError(error), "error");
+        return;
+    }
 
     if (data) {
         data.forEach(proy => {
             const card = document.querySelector(`.week-card[data-semana="${proy.id}"]`);
             if (card) {
                 const parrafo = card.querySelector('.desc-text');
-                parrafo.innerText = proy.descripcion || "Aún no hay archivos subidos.";
+                parrafo.innerText = proy.descripcion || card.dataset.defaultDesc || "Aún no hay archivos subidos.";
 
                 let archivos = [];
                 if (proy.file_type === 'multiple' || (proy.file_url && proy.file_url.startsWith('['))) {
-                    try { archivos = JSON.parse(proy.file_url); } catch(e) {}
+                    try { archivos = JSON.parse(proy.file_url) || []; } catch (e) { archivos = []; }
                 } else if (proy.file_url) {
                     archivos = [{ url: proy.file_url, type: proy.file_type, name: proy.file_name || 'Archivo' }];
                 }
+                archivos = archivos.map(normalizarArchivo);
 
                 card.dataset.archivos = JSON.stringify(archivos);
                 renderArchivosUI(card, archivos);
@@ -133,414 +276,946 @@ async function cargarProyectosDesdeNube() {
     }
 }
 
+// --- Tarjeta de archivo ---
 function renderArchivosUI(card, archivos) {
     const container = card.querySelector('.files-container');
-    container.innerHTML = ''; 
+    container.innerHTML = '';
 
-    if (archivos.length === 0) {
-        container.innerHTML = '<p style="font-size: 13px; color: gray; margin: 0;">Sin archivos subidos</p>';
+    if (!archivos || archivos.length === 0) {
+        container.innerHTML = '<p class="no-files">Sin archivos subidos</p>';
         return;
     }
 
-    archivos.forEach((file, index) => {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'file-wrapper';
+    archivos.forEach((raw, index) => {
+        const file = normalizarArchivo(raw);
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'file-card';
+        tarjeta.dataset.type = file.type;
 
-        // 1. Lado Izquierdo (Clickeable para visualizar al instante)
-        const leftDiv = document.createElement('div');
-        leftDiv.className = 'file-left';
-        leftDiv.title = "Visualizar Proyecto";
-        leftDiv.onclick = () => abrirPreviewModal(file.type, file.url, file.name);
-        
-        const fileIcon = file.type === 'pdf' ? `<i class='fa-solid fa-file-pdf' style='color:#ef4444;'></i>` : `<i class='fa-regular fa-image' style='color:#a855f7;'></i>`;
-        leftDiv.innerHTML = `${fileIcon} <span>${file.name}</span>`;
-        wrapper.appendChild(leftDiv);
+        // 1. Cabecera: título del tema arriba + formato
+        const head = document.createElement('div');
+        head.className = 'file-card-head';
+        const h4 = document.createElement('h4');
+        h4.className = 'file-title';
+        h4.textContent = file.title;
+        h4.title = file.title + (file.name ? ' — ' + file.name : '');
+        const badge = document.createElement('span');
+        badge.className = 'ext-badge';
+        badge.textContent = (file.ext || file.type).toUpperCase();
+        head.appendChild(h4);
+        head.appendChild(badge);
+        tarjeta.appendChild(head);
 
-        // 2. Lado Derecho (Botones de Acción Cuadrados)
+        // 2. Vista previa debajo del título
+        const thumb = document.createElement('div');
+        thumb.className = 'file-thumb';
+        thumb.title = "Visualizar";
+        thumb.onclick = () => abrirPreviewModal(file.type, file.url, file.title, { file });
+        const ic = iconoArchivo(file);
+        if (file.type === 'image') {
+            const img = document.createElement('img');
+            img.loading = 'lazy';
+            img.alt = file.title;
+            img.src = file.url;
+            img.onerror = () => { thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i>`; };
+            thumb.appendChild(img);
+        } else if (file.type === 'pdf') {
+            thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i><span class="thumb-label">PDF · clic para ver</span>`;
+        } else if (file.type === 'code') {
+            thumb.classList.add('is-code');
+            thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i>`;
+            observarVistaCodigo(thumb, file);
+        } else {
+            thumb.innerHTML = `<i class="${ic.cls} file-icon" style="color:${ic.color}"></i><span class="thumb-label">${esc(file.name)}</span>`;
+        }
+        tarjeta.appendChild(thumb);
+
+        // 3. Acciones
         const actionsDiv = document.createElement('div');
         actionsDiv.className = 'file-actions';
 
-        // Botón Cuadrado: Visualizar / Expandir
-        const btnView = document.createElement('button');
-        btnView.className = 'btn-square';
-        btnView.title = "Visualizar Proyecto";
-        btnView.innerHTML = `<i class="bx bx-expand"></i>`;
-        btnView.onclick = (e) => { e.stopPropagation(); abrirPreviewModal(file.type, file.url, file.name); };
-        actionsDiv.appendChild(btnView);
+        const btnVer = document.createElement('button');
+        btnVer.className = 'btn-ver';
+        btnVer.title = "Visualizar";
+        btnVer.innerHTML = `<i class="fa-solid fa-eye"></i> Ver`;
+        btnVer.onclick = (e) => { e.stopPropagation(); abrirPreviewModal(file.type, file.url, file.title, { file }); };
+        actionsDiv.appendChild(btnVer);
 
-        // Botón Cuadrado: Descargar Automáticamente (FORZANDO EL BLOB ORIGINAL)
+        const btnFull = document.createElement('button');
+        btnFull.className = 'btn-square';
+        btnFull.title = "Ampliar a pantalla completa";
+        btnFull.innerHTML = `<i class="fa-solid fa-expand"></i>`;
+        btnFull.onclick = (e) => { e.stopPropagation(); abrirPreviewModal(file.type, file.url, file.title, { file, fullscreen: true }); };
+        actionsDiv.appendChild(btnFull);
+
         const btnDownload = document.createElement('button');
         btnDownload.className = 'btn-square';
-        btnDownload.title = "Descargar Archivo";
-        btnDownload.innerHTML = `<i class="bx bx-download"></i>`;
-        
-        if(card.getAttribute('data-semana') === "16") {
-            btnDownload.style.borderColor = "#22c55e"; btnDownload.style.color = "#22c55e";
-        }
-        
-        btnDownload.onclick = async (e) => {
-            e.stopPropagation(); // Evita que se abra la vista previa
-            try {
-                // Animación de carga en el botón
-                const originalIcon = btnDownload.innerHTML;
-                btnDownload.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i>'; 
-                btnDownload.disabled = true;
-
-                // 1. Extraemos la ruta exacta del archivo guardado en el bucket de Supabase
-                const urlParts = file.url.split('/public/portafolio/');
-                let blobData;
-
-                if (urlParts.length > 1) {
-                    const filePath = decodeURIComponent(urlParts[1].split('?')[0]);
-                    // Descarga pura usando la herramienta oficial de Supabase
-                    const { data, error } = await clienteSupabase.storage.from('portafolio').download(filePath);
-                    if (error) throw error;
-                    blobData = data;
-                } else {
-                    // Método alternativo de emergencia
-                    const response = await fetch(file.url);
-                    blobData = await response.blob();
-                }
-
-                // 2. Convertimos la información cruda y forzamos la descarga segura en el navegador
-                const blobUrl = window.URL.createObjectURL(blobData);
-                const tempLink = document.createElement('a');
-                tempLink.href = blobUrl;
-                tempLink.download = file.name;
-                document.body.appendChild(tempLink);
-                tempLink.click(); // Dispara la ventana de descarga
-                
-                // 3. Limpiamos
-                document.body.removeChild(tempLink);
-                window.URL.revokeObjectURL(blobUrl);
-
-                // Restauramos el botón
-                btnDownload.innerHTML = originalIcon;
-                btnDownload.disabled = false;
-            } catch (error) {
-                console.error("Error al descargar:", error);
-                showToast("Error al descargar el archivo", "error");
-                btnDownload.innerHTML = `<i class="bx bx-download"></i>`;
-                btnDownload.disabled = false;
-            }
-        };
+        btnDownload.title = "Descargar archivo";
+        btnDownload.innerHTML = `<i class="fa-solid fa-download"></i>`;
+        btnDownload.onclick = (e) => { e.stopPropagation(); descargarArchivo(file, btnDownload); };
         actionsDiv.appendChild(btnDownload);
 
-        // Botón Cuadrado: Eliminar individual (Solo Admin)
+        // Eliminar individual (solo administrador)
         if (usuarioActual === 'admin') {
             const btnDelete = document.createElement('button');
-            btnDelete.className = 'btn-square';
-            btnDelete.style.borderColor = "rgba(239, 68, 68, 0.4)";
-            btnDelete.style.color = "#ef4444";
-            btnDelete.title = "Eliminar archivo";
+            btnDelete.className = 'btn-square btn-square-danger';
+            btnDelete.title = "Eliminar este archivo";
             btnDelete.innerHTML = '<i class="fa-solid fa-trash"></i>';
             btnDelete.onclick = (e) => { e.stopPropagation(); eliminarArchivoEspecifico(card, index); };
-            
-            // Efecto hover rojo
-            btnDelete.onmouseover = () => { btnDelete.style.background = "rgba(239, 68, 68, 0.1)"; btnDelete.style.borderColor = "#ef4444"; };
-            btnDelete.onmouseout = () => { btnDelete.style.background = "transparent"; btnDelete.style.borderColor = "rgba(239, 68, 68, 0.4)"; };
-            
             actionsDiv.appendChild(btnDelete);
         }
 
-        wrapper.appendChild(actionsDiv);
-        container.appendChild(wrapper);
+        tarjeta.appendChild(actionsDiv);
+        container.appendChild(tarjeta);
     });
 }
 
-async function guardarRegistroEnSQL(semana, descripcion, url = null, tipo = null, nombreArchivo = null) {
-    const { error } = await clienteSupabase.from('proyectos').upsert({ 
-        id: semana, descripcion: descripcion, file_url: url, file_type: tipo, file_name: nombreArchivo 
-    });
-    if (error) console.error("Error SQL:", error.message);
+// Vista previa de código dentro de la tarjeta (se carga solo cuando es visible)
+let observadorCodigo = null;
+function observarVistaCodigo(thumb, file) {
+    if (!('IntersectionObserver' in window)) return;
+    if (!observadorCodigo) {
+        observadorCodigo = new IntersectionObserver((entradas) => {
+            entradas.forEach(en => {
+                if (!en.isIntersecting) return;
+                observadorCodigo.unobserve(en.target);
+                const f = en.target._file;
+                fetch(f.url, { headers: { Range: 'bytes=0-899' } })
+                    .then(r => { if (!r.ok && r.status !== 206) throw new Error('http ' + r.status); return r.text(); })
+                    .then(t => {
+                        const pre = document.createElement('pre');
+                        pre.textContent = t.slice(0, 700);
+                        en.target.innerHTML = '';
+                        en.target.appendChild(pre);
+                    })
+                    .catch(() => { /* se queda el icono */ });
+            });
+        }, { rootMargin: '120px' });
+    }
+    thumb._file = file;
+    observadorCodigo.observe(thumb);
+}
+
+// --- Descarga (blob original) ---
+async function descargarArchivo(file, btn) {
+    const iconoOriginal = btn ? btn.innerHTML : '';
+    try {
+        if (btn) { btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>'; btn.disabled = true; }
+
+        const filePath = file.path || rutaDesdeUrl(file.url);
+        let blobData;
+        if (filePath) {
+            const { data, error } = await clienteSupabase.storage.from(BUCKET).download(filePath);
+            if (error) throw error;
+            blobData = data;
+        } else {
+            const response = await fetch(file.url);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            blobData = await response.blob();
+        }
+
+        const blobUrl = window.URL.createObjectURL(blobData);
+        const tempLink = document.createElement('a');
+        tempLink.href = blobUrl;
+        tempLink.download = file.name || file.title;
+        document.body.appendChild(tempLink);
+        tempLink.click();
+        document.body.removeChild(tempLink);
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1500);
+    } catch (error) {
+        console.error("Error al descargar:", error);
+        showToast("Error al descargar el archivo: " + mensajeError(error), "error");
+    } finally {
+        if (btn) { btn.innerHTML = iconoOriginal; btn.disabled = false; }
+    }
+}
+
+// --- Guardado en la tabla `proyectos` (devuelve {ok, error}) ---
+async function guardarRegistroEnSQL(semana, descripcion, archivos) {
+    const hay = Array.isArray(archivos) && archivos.length > 0;
+    const { data, error } = await clienteSupabase.from('proyectos').upsert({
+        id: semana,
+        descripcion: descripcion,
+        file_url: hay ? JSON.stringify(archivos) : null,
+        file_type: hay ? 'multiple' : null,
+        file_name: hay ? 'Varios' : null
+    }).select();
+
+    if (error) { console.error("Error SQL:", error.message); return { ok: false, error }; }
+    if (!data || data.length === 0) {
+        return { ok: false, error: new Error('row-level security: no se guardó ninguna fila') };
+    }
+    return { ok: true };
+}
+
+// Borra del Storage una lista de rutas y comprueba que de verdad se borraron
+async function borrarDeStorage(rutas) {
+    const validas = rutas.filter(Boolean);
+    if (validas.length === 0) return { ok: true };
+    const { data, error } = await clienteSupabase.storage.from(BUCKET).remove(validas);
+    if (error) return { ok: false, error };
+    if (!data || data.length < validas.length) {
+        // Storage no devuelve error cuando RLS bloquea el borrado: comprobamos si el archivo sigue existiendo
+        const borrados = new Set((data || []).map(o => o.name));
+        for (const ruta of validas) {
+            if (borrados.has(ruta)) continue;
+            try {
+                const url = clienteSupabase.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+                const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+                if (r.ok) return { ok: false, error: new Error('row-level security: el archivo no se pudo eliminar del almacenamiento') };
+            } catch (e) { /* no verificable: se asume ausente */ }
+        }
+    }
+    return { ok: true };
 }
 
 async function eliminarArchivoEspecifico(card, index) {
-    if (!confirm("⚠️ ¿Seguro que deseas eliminar este archivo?")) return;
-    
+    if (!esAdmin) { showToast("Solo el administrador puede eliminar archivos.", "error"); return; }
+    if (!confirm("⚠️ ¿Seguro que deseas eliminar este archivo? Esta acción borra también el archivo guardado en Supabase.")) return;
+
     const semana = parseInt(card.getAttribute('data-semana'));
-    let archivos = JSON.parse(card.dataset.archivos || '[]');
-    
-    archivos.splice(index, 1);
-    card.dataset.archivos = JSON.stringify(archivos);
+    const archivos = archivosDe(card);
+    const objetivo = archivos[index];
+    if (!objetivo) return;
 
+    // 1) Borrar SOLO ese archivo del Storage
+    const rs = await borrarDeStorage([objetivo.path || rutaDesdeUrl(objetivo.url)]);
+    if (!rs.ok) { showToast("No se pudo eliminar: " + mensajeError(rs.error), "error"); return; }
+
+    // 2) Actualizar el registro conservando los demás archivos
+    const restantes = archivos.filter((_, i) => i !== index);
     const parrafo = card.querySelector('.desc-text');
-    const nuevoJSON = archivos.length > 0 ? JSON.stringify(archivos) : null;
-    const nuevoTipo = archivos.length > 0 ? 'multiple' : null;
-    
-    await guardarRegistroEnSQL(semana, parrafo.innerText, nuevoJSON, nuevoTipo, 'Varios');
-    
-    showToast("Archivo individual eliminado", "info");
-    renderArchivosUI(card, archivos);
+    const rdb = await guardarRegistroEnSQL(semana, parrafo.innerText, restantes);
+    if (!rdb.ok) { showToast("El archivo se borró del almacenamiento pero falló el registro: " + mensajeError(rdb.error), "error"); return; }
+
+    card.dataset.archivos = JSON.stringify(restantes);
+    showToast("Archivo eliminado", "info");
+    renderArchivosUI(card, restantes);
 }
 
 // =======================================================
-// 3. CONTROLES DE ADMINISTRADOR (LOS 4 BOTONES FUNCIONALES)
+// 4. CONTROLES DE ADMINISTRADOR (LOS 4 BOTONES FUNCIONALES)
 // =======================================================
+function requiereAdmin() {
+    if (esAdmin) return true;
+    showToast(sesionActual
+        ? "Esta cuenta no tiene permisos de administrador."
+        : "Inicia sesión como administrador para usar esta opción.", "error");
+    return false;
+}
+
 function configurarControlesAdmin() {
-    const uploadBtns = document.querySelectorAll(".btn-upload");
-    const saveBtns = document.querySelectorAll(".btn-save");
-    const editBtns = document.querySelectorAll(".btn-edit");
-    const deleteBtns = document.querySelectorAll(".btn-delete");
-
-    // 1. BOTÓN SUBIR
-    uploadBtns.forEach(btn => {
+    // 1. SUBIR
+    document.querySelectorAll(".btn-upload").forEach(btn => {
         btn.addEventListener("click", () => {
-            const card = btn.closest('.week-card');
-            const semana = parseInt(card.getAttribute('data-semana'));
-
-            const fileInput = document.createElement('input');
-            fileInput.type = 'file';
-            fileInput.accept = 'image/*,application/pdf';
-
-            fileInput.onchange = async e => {
-                const file = e.target.files[0];
-                if (!file) return;
-
-                const originalBtnText = btn.innerHTML;
-                btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Subiendo...";
-                btn.disabled = true;
-
-                const nombreLimpio = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
-                const filePath = `semana_${semana}/${Date.now()}_${nombreLimpio}`;
-                const { error: uploadError } = await clienteSupabase.storage.from('portafolio').upload(filePath, file);
-
-                if (uploadError) {
-                    showToast("Error al subir el archivo", "error");
-                    btn.innerHTML = originalBtnText; btn.disabled = false; return;
-                }
-
-                const { data: urlData } = clienteSupabase.storage.from('portafolio').getPublicUrl(filePath);
-                const publicUrl = urlData.publicUrl;
-                const fileType = file.type === 'application/pdf' ? 'pdf' : 'image';
-                
-                let archivos = JSON.parse(card.dataset.archivos || '[]');
-                archivos.push({ url: publicUrl, type: fileType, name: file.name });
-                card.dataset.archivos = JSON.stringify(archivos);
-
-                const parrafo = card.querySelector('.desc-text');
-                await guardarRegistroEnSQL(semana, parrafo.innerText, JSON.stringify(archivos), 'multiple', 'Varios');
-
-                renderArchivosUI(card, archivos);
-
-                btn.innerHTML = originalBtnText;
-                btn.disabled = false;
-                showToast(`Archivo subido a la Semana ${semana}`, "success");
-            };
-            fileInput.click();
+            if (!requiereAdmin()) return;
+            abrirUploadModal(btn.closest('.week-card'));
         });
     });
 
-    // 2. BOTÓN MODIFICAR
-    editBtns.forEach(btn => {
-        btn.addEventListener("click", async () => {
-            const card = btn.closest('.week-card');
-            const parrafo = card.querySelector('.desc-text');
-            const semana = parseInt(card.getAttribute('data-semana'));
-            
-            const nuevoTexto = prompt("Escribe la nueva descripción para esta semana:", parrafo.innerText);
-            if (nuevoTexto !== null && nuevoTexto.trim() !== "") { 
-                parrafo.innerText = nuevoTexto; 
-                
-                // Guarda los cambios de texto en la base de datos automáticamente
-                const archivosJSON = card.dataset.archivos && card.dataset.archivos !== '[]' ? card.dataset.archivos : null;
-                const tipoVal = archivosJSON ? 'multiple' : null;
-                await guardarRegistroEnSQL(semana, nuevoTexto, archivosJSON, tipoVal, archivosJSON ? 'Varios' : null);
-                
-                showToast("Descripción modificada y guardada.", "info"); 
-            }
+    // 2. MODIFICAR
+    document.querySelectorAll(".btn-edit").forEach(btn => {
+        btn.addEventListener("click", () => {
+            if (!requiereAdmin()) return;
+            abrirEditModal(btn.closest('.week-card'));
         });
     });
 
-    // 3. BOTÓN GUARDAR
-    saveBtns.forEach(btn => {
+    // 3. GUARDAR
+    document.querySelectorAll(".btn-save").forEach(btn => {
         btn.addEventListener("click", async () => {
+            if (!requiereAdmin()) return;
             const card = btn.closest('.week-card');
             const semana = parseInt(card.getAttribute('data-semana'));
             const parrafo = card.querySelector('.desc-text');
-            
-            const archivosJSON = card.dataset.archivos && card.dataset.archivos !== '[]' ? card.dataset.archivos : null;
-            const tipoVal = archivosJSON ? 'multiple' : null;
-            
-            await guardarRegistroEnSQL(semana, parrafo.innerText, archivosJSON, tipoVal, archivosJSON ? 'Varios' : null);
-            showToast(`¡Datos de la Semana ${semana} guardados!`, "success");
+            const original = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Guardando...";
+            const r = await guardarRegistroEnSQL(semana, parrafo.innerText, archivosDe(card));
+            btn.disabled = false; btn.innerHTML = original;
+            if (r.ok) showToast(`¡Datos de la Semana ${semana} guardados!`, "success");
+            else showToast("No se pudo guardar: " + mensajeError(r.error), "error");
         });
     });
 
-    // 4. BOTÓN ELIMINAR (RESET DE SEMANA)
-    deleteBtns.forEach(btn => {
+    // 4. ELIMINAR (reset de la semana: borra sus archivos y su registro)
+    document.querySelectorAll(".btn-delete").forEach(btn => {
         btn.addEventListener("click", async () => {
+            if (!requiereAdmin()) return;
             const card = btn.closest('.week-card');
             const semana = parseInt(card.getAttribute('data-semana'));
-            
-            if (confirm(`⚠️ ¿Estás seguro de que deseas ELIMINAR TODOS los datos de la Semana ${semana}?`)) {
-                const { error } = await clienteSupabase.from('proyectos').delete().eq('id', semana);
-                if (!error) {
-                    card.querySelector('.desc-text').innerText = "Aún no hay archivos subidos.";
-                    card.dataset.archivos = '[]';
-                    renderArchivosUI(card, []);
-                    showToast(`Datos de la Semana ${semana} eliminados.`, "error");
-                } else {
-                    showToast("Error al eliminar los datos.", "error");
-                }
-            }
+
+            if (!confirm(`⚠️ ¿Estás seguro de que deseas ELIMINAR TODOS los datos de la Semana ${semana}? Se borrarán todos sus archivos.`)) return;
+
+            const rutas = archivosDe(card).map(f => f.path || rutaDesdeUrl(f.url));
+            const rs = await borrarDeStorage(rutas);
+            if (!rs.ok) { showToast("No se pudieron borrar los archivos: " + mensajeError(rs.error), "error"); return; }
+
+            const { error } = await clienteSupabase.from('proyectos').delete().eq('id', semana);
+            if (error) { showToast("Error al eliminar los datos: " + mensajeError(error), "error"); return; }
+
+            card.querySelector('.desc-text').innerText = card.dataset.defaultDesc || "Aún no hay archivos subidos.";
+            card.dataset.archivos = '[]';
+            renderArchivosUI(card, []);
+            showToast(`Datos de la Semana ${semana} eliminados.`, "info");
         });
     });
 }
 
+// ---------- Modal: SUBIR ----------
+let uploadCtx = null; // { card, semana, items: [{file, title, tituloEditado, estado, msg, thumbUrl}] }
+let subiendo = false;
+
+function abrirUploadModal(card) {
+    const semana = parseInt(card.getAttribute('data-semana'));
+    uploadCtx = { card, semana, items: [] };
+    document.getElementById('upload-title').textContent = `Subir archivos — Semana ${semana}`;
+    document.getElementById('upload-input').value = '';
+    renderUploadList();
+    abrirModal('upload-modal');
+}
+
+function cerrarUploadModal() {
+    if (subiendo) { showToast("Espera a que termine la subida.", "info"); return; }
+    if (uploadCtx) uploadCtx.items.forEach(it => it.thumbUrl && URL.revokeObjectURL(it.thumbUrl));
+    uploadCtx = null;
+    cerrarModal('upload-modal');
+}
+
+function configurarDropzone() {
+    const input = document.getElementById('upload-input');
+    const dz = document.getElementById('dropzone');
+    if (!input || !dz) return;
+    input.addEventListener('change', () => { agregarArchivosASubir(Array.from(input.files)); input.value = ''; });
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+    dz.addEventListener('drop', e => { agregarArchivosASubir(Array.from(e.dataTransfer.files || [])); });
+}
+
+function agregarArchivosASubir(files) {
+    if (!uploadCtx || subiendo) return;
+    files.forEach(file => {
+        const ext = extDe(file.name);
+        const item = {
+            file, ext,
+            title: tituloDesdeNombre(file.name),
+            tituloEditado: false,
+            estado: file.size > MAX_BYTES ? 'error' : 'pendiente',
+            msg: file.size > MAX_BYTES ? `Supera el máximo de ${formatBytes(MAX_BYTES)} permitido por Supabase.` : '',
+            thumbUrl: EXT_IMAGEN.includes(ext) ? URL.createObjectURL(file) : null,
+            ocr: ''
+        };
+        uploadCtx.items.push(item);
+        if (EXT_IMAGEN.includes(ext) && ext !== 'svg' && file.size <= 8 * 1024 * 1024 && item.estado !== 'error') {
+            encolarOCR(item);
+        }
+    });
+    renderUploadList();
+}
+
+function renderUploadList() {
+    const cont = document.getElementById('upload-list');
+    cont.innerHTML = '';
+    if (!uploadCtx) return;
+    uploadCtx.items.forEach((it, i) => {
+        const row = document.createElement('div');
+        row.className = 'upload-item estado-' + it.estado;
+
+        const th = document.createElement('div');
+        th.className = 'upload-thumb';
+        if (it.thumbUrl) { const im = document.createElement('img'); im.src = it.thumbUrl; im.alt = ''; th.appendChild(im); }
+        else {
+            const ic = iconoArchivo({ type: tipoDesdeExt(it.ext), ext: it.ext });
+            th.innerHTML = `<i class="${ic.cls}" style="color:${ic.color}"></i>`;
+        }
+        row.appendChild(th);
+
+        const info = document.createElement('div');
+        info.className = 'upload-info';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'field-input';
+        inp.value = it.title;
+        inp.placeholder = 'Título del tema';
+        inp.disabled = subiendo || it.estado === 'ok';
+        inp.addEventListener('input', () => { it.title = inp.value; it.tituloEditado = true; });
+        it.inputEl = inp;
+        info.appendChild(inp);
+
+        const meta = document.createElement('small');
+        const estados = { pendiente: '', subiendo: ' · Subiendo…', ok: ' · ✔ Subido', error: ' · ✖ ' + it.msg };
+        meta.textContent = `${it.file.name} · ${formatBytes(it.file.size)}${estados[it.estado] || ''}`;
+        info.appendChild(meta);
+
+        if (it.ocr === 'leyendo') {
+            const chip = document.createElement('small');
+            chip.className = 'ocr-chip';
+            chip.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Detectando tema de la imagen…';
+            info.appendChild(chip);
+        } else if (it.ocr === 'detectado') {
+            const chip = document.createElement('small');
+            chip.className = 'ocr-chip ok';
+            chip.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Título sugerido por OCR (puedes editarlo)';
+            info.appendChild(chip);
+        }
+        row.appendChild(info);
+
+        if (!subiendo && it.estado !== 'ok') {
+            const rm = document.createElement('button');
+            rm.className = 'tool-btn';
+            rm.title = 'Quitar de la lista';
+            rm.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            rm.onclick = () => { if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl); uploadCtx.items.splice(i, 1); renderUploadList(); };
+            row.appendChild(rm);
+        }
+        cont.appendChild(row);
+    });
+}
+
+// --- Detección automática del tema (OCR con Tesseract.js, gratuito y en el navegador) ---
+// No usa claves ni servicios de pago. Lee el texto de la imagen y propone como título la línea de
+// letra más grande. Si no logra leer nada, se queda el nombre del archivo y puedes editarlo.
+let tesseractPromise = null;
+function cargarTesseract() {
+    if (window.Tesseract) return Promise.resolve();
+    if (!tesseractPromise) {
+        tesseractPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+            s.onload = resolve;
+            s.onerror = () => { tesseractPromise = null; reject(new Error('No se pudo cargar el OCR')); };
+            document.head.appendChild(s);
+        });
+    }
+    return tesseractPromise;
+}
+
+let cadenaOCR = Promise.resolve();
+function encolarOCR(item) {
+    item.ocr = 'leyendo';
+    cadenaOCR = cadenaOCR.then(() => detectarTemaImagen(item)).catch(() => {});
+}
+
+async function detectarTemaImagen(item) {
+    if (!uploadCtx || !uploadCtx.items.includes(item)) return;
+    let worker = null;
+    try {
+        await cargarTesseract();
+        const temporizador = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 60000));
+        const trabajo = (async () => {
+            worker = await Tesseract.createWorker('spa+eng');
+            const { data } = await worker.recognize(item.file);
+            return data;
+        })();
+        const data = await Promise.race([trabajo, temporizador]);
+
+        let lineas = data.lines;
+        if (!lineas) lineas = (data.blocks || []).flatMap(b => (b.paragraphs || []).flatMap(p => p.lines || []));
+        let mejor = null, mejorAlto = 0;
+        (lineas || []).forEach(l => {
+            const txt = (l.text || '').replace(/[^\p{L}\p{N}\s.,:()\-áéíóúñÁÉÍÓÚÑ]/gu, '').replace(/\s+/g, ' ').trim();
+            const letras = (txt.match(/\p{L}/gu) || []).length;
+            if (txt.length < 3 || txt.length > 70 || letras < 3 || l.confidence < 60) return;
+            const alto = l.bbox ? (l.bbox.y1 - l.bbox.y0) : 0;
+            if (alto > mejorAlto) { mejorAlto = alto; mejor = txt; }
+        });
+
+        if (mejor && !item.tituloEditado && uploadCtx && uploadCtx.items.includes(item)) {
+            item.title = mejor;
+            item.ocr = 'detectado';
+        } else {
+            item.ocr = '';
+        }
+    } catch (e) {
+        console.warn('OCR no disponible:', e.message);
+        item.ocr = '';
+    } finally {
+        if (worker) { try { await worker.terminate(); } catch (e) { /* nada */ } }
+        if (uploadCtx && !subiendo) renderUploadList();
+    }
+}
+
+async function confirmarSubida() {
+    if (!uploadCtx || subiendo) return;
+    if (!requiereAdmin()) return;
+    const pendientes = uploadCtx.items.filter(it => it.estado === 'pendiente' || it.estado === 'error' && it.file.size <= MAX_BYTES);
+    if (pendientes.length === 0) { showToast("Selecciona al menos un archivo.", "info"); return; }
+
+    const { card, semana } = uploadCtx;
+    const btn = document.getElementById('upload-confirm');
+    const textoBtn = btn.innerHTML;
+    subiendo = true;
+    btn.disabled = true;
+    btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Subiendo...";
+
+    const subidos = []; // { entrada, ruta }
+    for (let i = 0; i < pendientes.length; i++) {
+        const it = pendientes[i];
+        it.estado = 'subiendo'; it.msg = '';
+        renderUploadList();
+
+        const ruta = `semana_${semana}/${Date.now()}_${i}_${limpiarNombre(it.file.name)}`;
+        try {
+            const { error } = await clienteSupabase.storage.from(BUCKET).upload(ruta, it.file, {
+                contentType: contentTypeDe(it.file, it.ext),
+                cacheControl: '3600',
+                upsert: false
+            });
+            if (error) throw error;
+
+            const publicUrl = clienteSupabase.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+
+            // Verificación real: el archivo debe poder leerse desde su URL pública
+            try {
+                const chk = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
+                if (!chk.ok) {
+                    await clienteSupabase.storage.from(BUCKET).remove([ruta]);
+                    throw new Error(chk.status === 400 || chk.status === 404
+                        ? 'El bucket "portafolio" no es público (ejecuta supabase_setup.sql).'
+                        : 'No se pudo verificar el archivo subido (HTTP ' + chk.status + ').');
+                }
+            } catch (verifErr) {
+                if (verifErr instanceof TypeError) { /* sin red/CORS para verificar: la subida ya fue confirmada por Supabase */ }
+                else throw verifErr;
+            }
+
+            const entrada = normalizarArchivo({
+                url: publicUrl,
+                path: ruta,
+                name: it.file.name,
+                title: (it.title || '').trim() || tituloDesdeNombre(it.file.name),
+                ext: it.ext,
+                size: it.file.size,
+                type: tipoDesdeExt(it.ext)
+            });
+            subidos.push({ entrada, ruta, item: it });
+            it.estado = 'ok';
+        } catch (err) {
+            console.error('Error subiendo', it.file.name, err);
+            it.estado = 'error';
+            it.msg = mensajeError(err);
+        }
+        renderUploadList();
+    }
+
+    if (subidos.length > 0) {
+        // Se vuelve a leer el estado más reciente de la tarjeta para NO pisar otros archivos
+        const archivos = archivosDe(card).concat(subidos.map(s => s.entrada));
+        const parrafo = card.querySelector('.desc-text');
+        const r = await guardarRegistroEnSQL(semana, parrafo.innerText, archivos);
+        if (!r.ok) {
+            // Sin registro en la tabla no hay trabajo "guardado": se revierte el Storage
+            await clienteSupabase.storage.from(BUCKET).remove(subidos.map(s => s.ruta));
+            subidos.forEach(s => { s.item.estado = 'error'; s.item.msg = 'No se pudo guardar el registro: ' + mensajeError(r.error); });
+            showToast("No se pudo guardar el registro en la base de datos: " + mensajeError(r.error), "error");
+        } else {
+            card.dataset.archivos = JSON.stringify(archivos);
+            renderArchivosUI(card, archivos);
+            showToast(`${subidos.length} archivo(s) subido(s) a la Semana ${semana}`, "success");
+        }
+    }
+
+    subiendo = false;
+    btn.disabled = false;
+    btn.innerHTML = textoBtn;
+    renderUploadList();
+
+    const hayErrores = uploadCtx && uploadCtx.items.some(it => it.estado === 'error');
+    if (uploadCtx && !hayErrores && subidos.length > 0) {
+        setTimeout(cerrarUploadModal, 600);
+    } else if (hayErrores) {
+        showToast("Algunos archivos no se subieron. Revisa el detalle en la lista.", "error");
+    }
+}
+
+// ---------- Modal: MODIFICAR ----------
+let editCtx = null;
+
+function abrirEditModal(card) {
+    const semana = parseInt(card.getAttribute('data-semana'));
+    editCtx = { card, semana };
+    document.getElementById('edit-title').textContent = `Modificar — Semana ${semana}`;
+    document.getElementById('edit-desc').value = card.querySelector('.desc-text').innerText;
+
+    const cont = document.getElementById('edit-files');
+    cont.innerHTML = '';
+    const archivos = archivosDe(card);
+    if (archivos.length) {
+        const lbl = document.createElement('label');
+        lbl.className = 'field-label';
+        lbl.textContent = 'Títulos de los archivos';
+        cont.appendChild(lbl);
+        archivos.forEach((f, i) => {
+            const fila = document.createElement('div');
+            fila.className = 'edit-file-row';
+            const ic = iconoArchivo(normalizarArchivo(f));
+            fila.innerHTML = `<i class="${ic.cls}" style="color:${ic.color}"></i>`;
+            const inp = document.createElement('input');
+            inp.type = 'text'; inp.className = 'field-input'; inp.value = normalizarArchivo(f).title;
+            inp.dataset.index = i;
+            fila.appendChild(inp);
+            cont.appendChild(fila);
+        });
+    }
+    abrirModal('edit-modal');
+}
+
+function cerrarEditModal() { editCtx = null; cerrarModal('edit-modal'); }
+
+async function confirmarEdicion() {
+    if (!editCtx || !requiereAdmin()) return;
+    const { card, semana } = editCtx;
+    const desc = document.getElementById('edit-desc').value.trim() || card.dataset.defaultDesc || "Aún no hay archivos subidos.";
+    const archivos = archivosDe(card);
+    document.querySelectorAll('#edit-files input[data-index]').forEach(inp => {
+        const i = parseInt(inp.dataset.index);
+        if (archivos[i]) archivos[i].title = inp.value.trim() || tituloDesdeNombre(archivos[i].name);
+    });
+
+    const btn = document.getElementById('edit-confirm');
+    const txt = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Guardando...";
+    const r = await guardarRegistroEnSQL(semana, desc, archivos);
+    btn.disabled = false; btn.innerHTML = txt;
+
+    if (!r.ok) { showToast("No se pudo guardar: " + mensajeError(r.error), "error"); return; }
+    card.querySelector('.desc-text').innerText = desc;
+    card.dataset.archivos = JSON.stringify(archivos);
+    renderArchivosUI(card, archivos);
+    cerrarEditModal();
+    showToast("Cambios modificados y guardados.", "info");
+}
+
 // =======================================================
-// 4. AUTENTICACIÓN SÓLO ADMINISTRADOR
+// 5. AUTENTICACIÓN (SUPABASE AUTH — ÚNICA FUENTE)
 // =======================================================
+// El rol de administrador NO se decide en el navegador: se pregunta a Supabase con la función
+// is_admin() (ver supabase_setup.sql). Las políticas RLS impiden escribir a cualquier otra cuenta.
+async function verificarAdmin(session) {
+    if (!session) return false;
+    try {
+        const { data, error } = await clienteSupabase.rpc('is_admin');
+        if (error) { console.warn('is_admin():', error.message); return false; }
+        return data === true;
+    } catch (e) { return false; }
+}
+
+async function aplicarSesion(session) {
+    sesionActual = session || null;
+    esAdmin = await verificarAdmin(session);
+    usuarioActual = esAdmin ? 'admin' : '';
+    actualizarInterfazPorRol();
+}
+
+// Se ejecuta al cargar (sesión guardada), al iniciar/cerrar sesión y al volver de Google/GitHub/Facebook
+clienteSupabase.auth.onAuthStateChange((evento, session) => {
+    // setTimeout evita bloqueos al llamar a Supabase desde dentro del callback
+    setTimeout(() => aplicarSesion(session), 0);
+});
+
+function mensajeAuth(error) {
+    const m = (error && error.message) || '';
+    if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/email not confirmed/i.test(m)) return 'Debes confirmar tu correo antes de iniciar sesión.';
+    if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
+    return mensajeError(error);
+}
+
 async function procesarAuth() {
     const userEmail = document.getElementById("username").value.trim().toLowerCase();
-    const pass = document.getElementById("password").value.trim();
+    const pass = document.getElementById("password").value;
     const errorMsg = document.getElementById("login-error");
-    const btnText = document.getElementById("btn-auth-text"); 
-    
-    if (!userEmail || pass.length < 6) { 
-        mostrarMensajeUI(errorMsg, "Ingresa credenciales válidas.", "error"); 
-        return; 
+    const btnText = document.getElementById("btn-auth-text");
+    const btn = document.getElementById("btn-login-submit");
+
+    if (!userEmail || !pass) {
+        mostrarMensajeUI(errorMsg, "Ingresa tu correo y tu contraseña.", "error");
+        return;
     }
 
     const textoOriginal = btnText.innerText;
     btnText.innerText = "Verificando...";
+    btn.disabled = true;
+    errorMsg.style.display = "none";
 
     const { data, error } = await clienteSupabase.auth.signInWithPassword({ email: userEmail, password: pass });
-    
-    if (error) {
-        mostrarMensajeUI(errorMsg, "Credenciales incorrectas o usuario no es admin.", "error");
-    } else {
-        usuarioActual = "admin";
-        actualizarInterfazPorRol();
-        cerrarLoginModal();
-        showToast("¡Bienvenido Administrador!", "success");
-    }
-    
+
     btnText.innerText = textoOriginal;
-    
+    btn.disabled = false;
+
+    if (error) {
+        mostrarMensajeUI(errorMsg, mensajeAuth(error), "error");
+        return;
+    }
+
+    await aplicarSesion(data.session);
+    cerrarLoginModal();
+    if (esAdmin) showToast("¡Bienvenido Administrador!", "success");
+    else showToast("Sesión iniciada, pero esta cuenta no tiene permisos de administrador.", "info");
 }
 
-function actualizarInterfazPorRol() {
-    const adminElements = document.querySelectorAll(".admin-controls");
-    const btnAuthHeader = document.getElementById("text-auth-header");
-    const btnAuthSidebar = document.getElementById("text-auth-sidebar");
+async function iniciarSesionOAuth(provider) {
+    const nombres = { google: 'Google', github: 'GitHub', facebook: 'Facebook' };
+    const errorMsg = document.getElementById("login-error");
+    errorMsg.style.display = "none";
 
-    if (usuarioActual === "admin") {
-        adminElements.forEach(el => el.style.display = "flex");
-        btnAuthHeader.innerText = "Cerrar Sesión";
-        if (btnAuthSidebar) btnAuthSidebar.innerText = "Cerrar Sesión";
-    } else {
-        adminElements.forEach(el => el.style.display = "none");
-        btnAuthHeader.innerText = "Iniciar Sesión";
-        if (btnAuthSidebar) btnAuthSidebar.innerText = "Iniciar Sesión";
-    }
+    // Comprobación REAL de que el proveedor esté activado en el panel de Supabase
+    try {
+        const r = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseAnonKey } });
+        if (r.ok) {
+            const cfg = await r.json();
+            if (cfg.external && cfg.external[provider] !== true) {
+                mostrarMensajeUI(errorMsg, `El inicio con ${nombres[provider]} aún no está habilitado en Supabase (Authentication → Sign In / Providers).`, "error");
+                return;
+            }
+        }
+    } catch (e) { /* si no se puede comprobar, se intenta igualmente */ }
 
-    const cards = document.querySelectorAll('.week-card');
-    cards.forEach(card => {
-        let archivos = JSON.parse(card.dataset.archivos || '[]');
-        renderArchivosUI(card, archivos);
+    const { error } = await clienteSupabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin + window.location.pathname }
     });
+    if (error) mostrarMensajeUI(errorMsg, mensajeAuth(error), "error");
 }
 
 async function cerrarSesion() {
-    await clienteSupabase.auth.signOut();
-    location.reload(); 
+    cerrarMenuPerfil();
+    if (!sesionActual) { showToast("No hay ninguna sesión iniciada.", "info"); return; }
+    const { error } = await clienteSupabase.auth.signOut();
+    if (error) console.warn('signOut:', error.message); // la sesión local se limpia igualmente
+    await aplicarSesion(null);
+    showToast("Sesión cerrada.", "success");
 }
 
-// =======================================================
-// 5. INTERFAZ Y MODALES
-// =======================================================
-function abrirLogin() {
-    if (usuarioActual !== "") { cerrarSesion(); return; }
-    
-    document.getElementById("username").value = "";
-    document.getElementById("password").value = "";
-    document.getElementById("login-error").style.display = "none";
-    
-    const togglePassword = document.getElementById('togglePassword');
-    const passwordInput = document.getElementById('password');
-    if (passwordInput && togglePassword) {
-        passwordInput.setAttribute('type', 'password');
-        togglePassword.classList.remove('bx-show');
-        togglePassword.classList.add('bx-hide');
-    }
+// --- Interfaz según rol ---
+function actualizarInterfazPorRol() {
+    document.querySelectorAll(".admin-controls").forEach(el => el.style.display = esAdmin ? "flex" : "none");
 
-    const overlay = document.getElementById("login-overlay");
-    overlay.style.display = "flex";
-    createParticles(); 
-    setTimeout(() => { overlay.style.opacity = "1"; }, 10);
+    // Botón superior: solo visible sin sesión
+    const btnTop = document.getElementById('btn-login-top');
+    if (btnTop) btnTop.style.display = sesionActual ? 'none' : '';
 
-    const sideBar = document.querySelector('.sidebar');
-    if (sideBar && sideBar.classList.contains('open-sidebar')) {
-        sideBar.classList.remove("open-sidebar");
-        sideBar.classList.add("close-sidebar");
-    }
-}
+    actualizarPerfilUI();
 
-function cerrarLoginModal() {
-    const overlay = document.getElementById("login-overlay");
-    overlay.style.opacity = "0";
-    setTimeout(() => { overlay.style.display = "none"; }, 600);
-}
-
-function mostrarMensajeUI(elemento, texto, tipo) {
-    elemento.style.display = "block";
-    elemento.style.color = tipo === "error" ? "#ff4d4d" : "#d946ef";
-    elemento.innerHTML = texto;
-}
-
-function abrirPreviewModal(tipo, url, titulo) {
-    const modal = document.getElementById("preview-modal");
-    document.getElementById("preview-title").innerHTML = `<i class='fa-solid fa-file-lines'></i> ${titulo}`;
-    
-    let finalUrl = url;
-    if (tipo === "pdf") {
-        // Parámetros mágicos que ocultan las barras negras estorbosas de Chrome/Edge
-        finalUrl = url + "#toolbar=0&navpanes=0&scrollbar=0";
-    }
-    
-    // Renderizamos instantáneo
-    document.getElementById("preview-container").innerHTML = tipo === "image" 
-        ? `<img src="${url}" style="max-width:100%; height:100%; object-fit:contain; border-radius:8px;">` 
-        : `<iframe src="${finalUrl}" width="100%" height="100%" style="border-radius:8px;"></iframe>`;
-    
-    modal.style.display = "flex"; 
-    
-    // Zero-Lag: Usamos requestAnimationFrame para abrir el modal instantáneamente sin retrasos
-    requestAnimationFrame(() => {
-        modal.style.opacity = "1";
+    document.querySelectorAll('.week-card').forEach(card => {
+        renderArchivosUI(card, archivosDe(card));
     });
 }
 
-function cerrarPreviewModal() {
-    const modal = document.getElementById("preview-modal");
-    
-    // Si estaba en pantalla completa, salimos primero para evitar glitches
-    if (document.fullscreenElement) {
-        if (document.exitFullscreen) { document.exitFullscreen(); }
-        else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+function nombreDeUsuario(user) {
+    const m = (user && user.user_metadata) || {};
+    return m.full_name || m.name || m.user_name || m.preferred_username || ((user && user.email) ? user.email.split('@')[0] : 'Usuario');
+}
+
+function actualizarPerfilUI() {
+    const av = document.getElementById('profile-avatar');
+    const nombre = document.getElementById('profile-name');
+    const estado = document.getElementById('profile-status');
+    const correo = document.getElementById('pm-email');
+    const logout = document.getElementById('pm-logout');
+    const btn = document.getElementById('profile-btn');
+    if (!av) return;
+
+    if (!sesionActual) {
+        av.innerHTML = '<i class="fa-solid fa-user"></i>';
+        nombre.textContent = 'Visitante';
+        estado.innerHTML = '<i class="status-dot"></i> Sin sesión';
+        correo.textContent = 'Sin sesión iniciada';
+        logout.classList.add('is-disabled');
+        btn.classList.remove('online');
+        return;
     }
 
-    modal.style.opacity = "0"; 
-    setTimeout(() => { modal.style.display = "none"; }, 300); // Animación más veloz
+    const user = sesionActual.user;
+    const nom = nombreDeUsuario(user);
+    const foto = user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture);
+    av.innerHTML = '';
+    if (foto) {
+        const im = document.createElement('img');
+        im.src = foto; im.alt = nom; im.referrerPolicy = 'no-referrer';
+        im.onerror = () => { av.textContent = nom.charAt(0).toUpperCase(); };
+        av.appendChild(im);
+    } else {
+        av.textContent = nom.charAt(0).toUpperCase();
+    }
+    nombre.textContent = nom;
+    estado.innerHTML = '<i class="status-dot"></i> ' + (esAdmin ? 'Administrador' : 'Sesión activa');
+    correo.textContent = user.email || nom;
+    logout.classList.remove('is-disabled');
+    btn.classList.add('online');
+}
+
+// =======================================================
+// 6. NAVEGACIÓN LATERAL (APLICACIÓN DE UNA SOLA PÁGINA)
+// =======================================================
+const VISTAS = { 'inicio': 'Inicio', 'sobre-mi': 'Sobre mí', 'habilidades': 'Habilidades', 'proyectos': 'Proyectos' };
+
+function mostrarSeccion(id, opciones) {
+    opciones = opciones || {};
+    if (!VISTAS[id]) id = 'inicio';
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id));
+    document.querySelectorAll('.nav-item').forEach(b => {
+        const activo = b.dataset.view === id;
+        b.classList.toggle('active', activo);
+        if (activo) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    const t = document.getElementById('topbar-title');
+    if (t) t.textContent = VISTAS[id];
+    const main = document.getElementById('main');
+    if (main) main.scrollTo({ top: 0 });
+    if (!opciones.sinHash) { try { history.replaceState(null, '', '#' + id); } catch (e) { /* file:// */ } }
+    cerrarSidebarMovil();
+}
+
+function configurarNavegacion() {
+    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => mostrarSeccion(b.dataset.view)));
+    window.addEventListener('hashchange', () => mostrarSeccion(location.hash.slice(1) || 'inicio', { sinHash: true }));
+    mostrarSeccion(location.hash.slice(1) || 'inicio', { sinHash: true });
+}
+
+function abrirSidebarMovil() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sb-backdrop').classList.add('show');
+}
+function cerrarSidebarMovil() {
+    const s = document.getElementById('sidebar');
+    if (s) s.classList.remove('open');
+    const b = document.getElementById('sb-backdrop');
+    if (b) b.classList.remove('show');
+}
+
+// ---------- Perfil (parte inferior de la barra lateral) ----------
+function configurarPerfil() {
+    const btn = document.getElementById('profile-btn');
+    const menu = document.getElementById('profile-menu');
+    if (!btn || !menu) return;
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const abierto = menu.classList.toggle('open');
+        btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) cerrarMenuPerfil(); });
+}
+function cerrarMenuPerfil() {
+    const menu = document.getElementById('profile-menu');
+    const btn = document.getElementById('profile-btn');
+    if (menu) menu.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+function abrirConfiguracion() { cerrarMenuPerfil(); sincronizarAjustesUI(); abrirModal('settings-modal'); }
+function abrirAyuda() { cerrarMenuPerfil(); abrirModal('help-modal'); }
+
+// ---------- Login ----------
+function configurarLoginUI() {
+    const toggle = document.getElementById('togglePassword');
+    const passInput = document.getElementById('password');
+    if (toggle && passInput) {
+        toggle.addEventListener('click', function () {
+            const oculto = passInput.getAttribute('type') === 'password';
+            passInput.setAttribute('type', oculto ? 'text' : 'password');
+            this.classList.toggle('fa-eye', oculto);
+            this.classList.toggle('fa-eye-slash', !oculto);
+        });
+    }
+    ['username', 'password'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') procesarAuth(); });
+    });
+}
+
+function abrirLogin() {
+    if (sesionActual) return; // con sesión activa se cierra desde el menú del perfil
+    document.getElementById("username").value = "";
+    document.getElementById("password").value = "";
+    document.getElementById("login-error").style.display = "none";
+
+    const toggle = document.getElementById('togglePassword');
+    const passInput = document.getElementById('password');
+    if (passInput && toggle) {
+        passInput.setAttribute('type', 'password');
+        toggle.classList.remove('fa-eye'); toggle.classList.add('fa-eye-slash');
+    }
+    createParticles();
+    abrirModal('login-overlay');
+    cerrarSidebarMovil();
+    setTimeout(() => { const u = document.getElementById('username'); if (u) u.focus(); }, 250);
+}
+
+function cerrarLoginModal() { cerrarModal('login-overlay'); }
+
+function mostrarMensajeUI(elemento, texto, tipo) {
+    elemento.style.display = "flex";
+    elemento.classList.toggle('is-error', tipo === "error");
+    elemento.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <span>${esc(texto)}</span>`;
 }
 
 function createParticles() {
     const container = document.getElementById('particles-container');
-    if (!container) return; container.innerHTML = ''; 
-    for (let i = 0; i < 30; i++) {
+    if (!container) return; container.innerHTML = '';
+    for (let i = 0; i < 24; i++) {
         let p = document.createElement('div'); p.classList.add('particle');
-        p.style.left = Math.random() * 100 + 'vw'; p.style.top = Math.random() * 100 + 'vh'; 
+        p.style.left = Math.random() * 100 + 'vw'; p.style.top = Math.random() * 100 + 'vh';
         container.appendChild(p);
     }
 }
 
-const sideBar = document.querySelector('.sidebar');
-if (document.querySelector('.menu-icon')) document.querySelector('.menu-icon').addEventListener("click", () => { sideBar.classList.remove("close-sidebar"); sideBar.classList.add("open-sidebar"); });
-if (document.querySelector('.close-icon')) document.querySelector('.close-icon').addEventListener("click", () => { sideBar.classList.remove("open-sidebar"); sideBar.classList.add("close-sidebar"); });
+// =======================================================
+// 7. VISTA PREVIA (imágenes, PDF, código, documentos)
+// =======================================================
+let previewActual = null;
+
+function abrirPreviewModal(tipo, url, titulo, opciones) {
+    opciones = opciones || {};
+    const file = opciones.file || { url, title: titulo, name: titulo, type: tipo };
+    previewActual = file;
+
+    // La pantalla completa exige un gesto del usuario: se pide antes de cargar nada
+    abrirModal('preview-modal');
+    document.getElementById("preview-title").innerHTML = `<i class='fa-solid fa-file-lines'></i> <span>${esc(titulo)}</span>`;
+    const cont = document.getElementById("preview-container");
+    cont.innerHTML = '';
+
+    if (opciones.fullscreen && !document.fullscreenElement) toggleFullScreenModal();
+
+    if (tipo === "image") {
+        cont.innerHTML = `<img src="${esc(url)}" alt="${esc(titulo)}">`;
+    } else if (tipo === "pdf") {
+        // Parámetros que ocultan las barras estorbosas de Chrome/Edge
+        cont.innerHTML = `<iframe src="${esc(url)}#toolbar=0&navpanes=0&scrollbar=0" title="${esc(titulo)}"></iframe>`;
+    } else if (tipo === "code") {
+        cont.innerHTML = `<div class="preview-msg"><i class="fa-solid fa-spinner fa-spin"></i> Cargando código…</div>`;
+        fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+            .then(t => {
+                if (previewActual !== file) return;
+                const recorte = t.length > 400000 ? t.slice(0, 400000) + '\n\n… (vista previa recortada, descarga el archivo completo)' : t;
+                cont.innerHTML = `<pre class="code-preview"><code>${esc(recorte)}</code></pre>`;
+            })
+            .catch(() => { if (previewActual === file) cont.innerHTML = `<div class="preview-msg"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo cargar la vista previa. Puedes descargar el archivo.</div>`; });
+    } else if (tipo === "doc") {
+        // Visor de Office Online (servicio gratuito de Microsoft; requiere que el archivo sea público)
+        cont.innerHTML = `<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}" title="${esc(titulo)}"></iframe>`;
+    } else {
+        const ic = iconoArchivo(normalizarArchivo(file));
+        cont.innerHTML = `<div class="preview-msg"><i class="${ic.cls}" style="color:${ic.color};font-size:54px"></i><p>Este formato no tiene vista previa. Puedes descargarlo.</p></div>`;
+    }
+}
+
+function cerrarPreviewModal() {
+    if (document.fullscreenElement) {
+        if (document.exitFullscreen) { document.exitFullscreen(); }
+        else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+    }
+    cerrarModal('preview-modal');
+    previewActual = null;
+    setTimeout(() => { if (!previewActual) document.getElementById("preview-container").innerHTML = ''; }, 300);
+}
+
+function descargarPreview() {
+    if (previewActual) descargarArchivo(previewActual, document.getElementById('preview-download'));
+}
+
 
 // ============================================================
-//  6. CHATBOT IA — BOTCITO PRO (CONOCIMIENTO TOTAL TALLER)
+//  8. CHATBOT IA — BOTCITO PRO (CONOCIMIENTO TOTAL TALLER)
 // ============================================================
 
 (function () {
@@ -846,6 +1521,7 @@ if (document.querySelector('.close-icon')) document.querySelector('.close-icon')
     window.irASemanaBot = function(numSemana) {
         const card = document.querySelector(`.week-card[data-semana="${numSemana}"]`);
         if (card) {
+            if (typeof mostrarSeccion === 'function') mostrarSeccion('proyectos'); // la semana vive en la sección Proyectos
             card.scrollIntoView({ behavior: 'smooth', block: 'center' });
             const oShadow = card.style.boxShadow; const oBorder = card.style.borderColor;
             card.style.boxShadow = '0 0 40px rgba(217, 70, 239, 0.9)'; card.style.borderColor = '#d946ef';
@@ -1116,6 +1792,7 @@ async function ejecutarEnvio() {
     }, 600);
 
 })();
+
 /* ==========================================
    SONIDO DE CLIC HUD - PORTAFOLIO TALLER
    Pegar AL FINAL de script.js (no borra nada)
@@ -1167,6 +1844,7 @@ async function ejecutarEnvio() {
                    '.chatbot-avatar, #chatbot-toggle, #chatbot-close, #chatbot-send';
 
   document.addEventListener('pointerdown', function (e) {
+    try { if (localStorage.getItem('pref_sound') === 'off') return; } catch (err) { /* sin preferencia */ }
     const el = e.target.closest(SELECTOR);
     if (!el) return;
 
@@ -1180,23 +1858,3 @@ async function ejecutarEnvio() {
   }, true);
 })();
 
-
-// ===== RECORDATORIO DE CREDENCIALES (editar aquí) =====
-const RECORDATORIO_USUARIO = "TU_CORREO_ADMIN@gmail.com";
-const RECORDATORIO_CLAVE   = "TU_CONTRASEÑA";
-
-document.addEventListener("DOMContentLoaded", () => {
-    // Solo se muestra en tu PC (archivo local o localhost). En GitHub Pages queda oculto.
-    const esLocal = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
-    const caja = document.getElementById("login-reminder");
-    if (!esLocal) { if (caja) caja.remove(); return; }
-    const u = document.getElementById("reminder-user");
-    const p = document.getElementById("reminder-pass");
-    if (u) u.textContent = RECORDATORIO_USUARIO;
-    if (p) p.textContent = RECORDATORIO_CLAVE;
-});
-
-function autocompletarCredenciales() {
-    document.getElementById("username").value = RECORDATORIO_USUARIO;
-    document.getElementById("password").value = RECORDATORIO_CLAVE;
-}
