@@ -233,12 +233,50 @@ function normalizarArchivo(f) {
 function mensajeError(err) {
     const m = (err && (err.message || err.error_description || err.error)) || String(err);
     if (/row-level security|violates row-level|permission denied|not authorized|unauthorized|403/i.test(m))
-        return 'Supabase rechazó la operación por permisos (RLS). Inicia sesión con la cuenta administradora y ejecuta supabase_setup.sql.';
+        return 'Supabase rechazó la operación por permisos (RLS). El correo ' + ADMIN_EMAIL_SUPABASE + ' debe estar en la tabla admin_emails (ejecuta supabase_setup.sql con ese correo).';
     if (/bucket not found/i.test(m)) return 'No existe el bucket "portafolio" en Supabase Storage (ejecuta supabase_setup.sql).';
     if (/exceed|too large|413|maximum allowed size/i.test(m)) return 'El archivo supera el tamaño máximo permitido por Supabase (50 MB en el plan Free).';
     if (/mime/i.test(m)) return 'El bucket rechaza este tipo de archivo (revisa allowed_mime_types del bucket).';
-    if (/failed to fetch|networkerror|network request/i.test(m)) return 'No hay conexión con Supabase. Lo más probable es que el proyecto esté pausado: entra a supabase.com, abre tu proyecto y pulsa "Restore project". Revisa también tu internet.';
+    if (/failed to fetch|networkerror|network request|load failed/i.test(m)) return 'No se pudo conectar con el servidor de Supabase. Detalle técnico en la consola (F12).';
     return m;
+}
+
+// Diagnóstico real de conexión: se ejecuta solo cuando falla una petición y también puedes
+// llamarlo a mano desde la consola del navegador (F12) escribiendo: diagnosticoSupabase()
+async function diagnosticoSupabase() {
+    const r = { url: supabaseUrl, internet: '', supabase: '' };
+    try { await fetch('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/package.json', { cache: 'no-store' }); r.internet = 'OK'; }
+    catch (e) { r.internet = 'SIN ACCESO (' + e.message + ')'; }
+    try {
+        const x = await fetch(supabaseUrl + '/auth/v1/health', { headers: { apikey: supabaseAnonKey }, cache: 'no-store' });
+        r.supabase = 'Responde (HTTP ' + x.status + ')';
+    } catch (e) { r.supabase = 'NO RESPONDE (' + e.message + ')'; }
+    console.warn('Diagnóstico de Supabase:', r);
+    return r;
+}
+window.diagnosticoSupabase = diagnosticoSupabase;
+
+// La subida exige una sesión REAL de Supabase (no solo el acceso local de la página)
+function mensajeSesion(err) {
+    const m = (err && err.message) || '';
+    if (/invalid login credentials/i.test(m))
+        return 'No se pudo entrar a Supabase: la cuenta ' + ADMIN_EMAIL_SUPABASE + ' no existe o su contraseña es distinta (Supabase → Authentication → Users).';
+    if (/email not confirmed/i.test(m))
+        return 'La cuenta ' + ADMIN_EMAIL_SUPABASE + ' no está confirmada (Authentication → Users → confirmar usuario).';
+    return mensajeError(err);
+}
+
+async function asegurarSesionSupabase() {
+    try {
+        const { data } = await clienteSupabase.auth.getSession();
+        if (data && data.session) return { ok: true };
+        const { data: d2, error } = await clienteSupabase.auth.signInWithPassword({
+            email: ADMIN_EMAIL_SUPABASE, password: ADMIN_CLAVE_SUPABASE
+        });
+        if (error) return { ok: false, error };
+        if (d2 && d2.session) await aplicarSesion(d2.session);
+        return { ok: true };
+    } catch (e) { return { ok: false, error: e }; }
 }
 
 // =======================================================
@@ -619,6 +657,8 @@ function configurarDropzone() {
 function agregarArchivosASubir(files) {
     if (!uploadCtx || subiendo) return;
     files.forEach(file => {
+        // evita agregar dos veces el mismo archivo
+        if (uploadCtx.items.some(x => x.file.name === file.name && x.file.size === file.size && x.file.lastModified === file.lastModified)) return;
         const ext = extDe(file.name);
         const item = {
             file, ext,
@@ -772,6 +812,19 @@ async function confirmarSubida() {
     btn.disabled = true;
     btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Subiendo...";
 
+    // Sin sesión real de Supabase la subida siempre es rechazada: se comprueba antes de empezar
+    const ses = await asegurarSesionSupabase();
+    if (!ses.ok) {
+        const msg = mensajeSesion(ses.error);
+        console.error('Sesión de Supabase:', ses.error);
+        if (/failed to fetch|networkerror|load failed/i.test((ses.error && ses.error.message) || '')) diagnosticoSupabase();
+        pendientes.forEach(it => { it.estado = 'error'; it.msg = msg; });
+        subiendo = false; btn.disabled = false; btn.innerHTML = textoBtn;
+        renderUploadList();
+        showToast(msg, "error");
+        return;
+    }
+
     const subidos = []; // { entrada, ruta }
     for (let i = 0; i < pendientes.length; i++) {
         const it = pendientes[i];
@@ -816,6 +869,7 @@ async function confirmarSubida() {
             it.estado = 'ok';
         } catch (err) {
             console.error('Error subiendo', it.file.name, err);
+            if (/failed to fetch|networkerror|load failed/i.test((err && err.message) || '')) diagnosticoSupabase();
             it.estado = 'error';
             it.msg = mensajeError(err);
         }
@@ -1943,6 +1997,11 @@ const BM = (function () {
         if (b && !(b.pasan && b.pasan.has(p.i))) return true;
         return false;
     }
+    // ¿el cuerpo (caja de 24 px) del jugador toca esta casilla?
+    function solapaCasilla(q, c, r) {
+        const h = 12;
+        return q.x + h > c * T && q.x - h < (c + 1) * T && q.y + h > r * T && q.y - h < (r + 1) * T;
+    }
     function choca(x, y, p) {
         const h = 12;
         const c0 = tx(x - h), c1 = tx(x + h), r0 = tx(y - h), r1 = tx(y + h);
@@ -1976,7 +2035,7 @@ const BM = (function () {
         if (bombaEn(c, r) || mapa[r][c] !== 0) return false;
         if (bombas.filter(b => b.dueno === p.i).length >= p.maxBombas) return false;
         const pasan = new Set();
-        jugadores.forEach(q => { if (q.vivo && tx(q.x) === c && tx(q.y) === r) pasan.add(q.i); });
+        jugadores.forEach(q => { if (q.vivo && solapaCasilla(q, c, r)) pasan.add(q.i); });
         bombas.push({ c, r, t: BOMBA_MS, dueno: p.i, rango: p.rango, pasan });
         return true;
     }
@@ -2149,9 +2208,11 @@ const BM = (function () {
         // salir de la bomba recién puesta
         bombas.forEach(b => {
             b.t -= dt;
+            // La bomba solo se vuelve sólida para quien la puso cuando su cuerpo completo ya salió
+            // de la casilla (antes se comprobaba solo el centro y el jugador quedaba atrapado).
             if (b.pasan) b.pasan.forEach(i => {
                 const q = jugadores[i];
-                if (tx(q.x) !== b.c || tx(q.y) !== b.r) b.pasan.delete(i);
+                if (!solapaCasilla(q, b.c, b.r)) b.pasan.delete(i);
             });
         });
         bombas.filter(b => b.t <= 0).forEach(explotar);
@@ -2425,3 +2486,4 @@ const BM = (function () {
     return { activar, pausarAlSalir, accionOverlay, pausar,
              _debug: () => ({ estado, jugadores, bombas, flamas, mapa, items, tiempo }) };
 })();
+
